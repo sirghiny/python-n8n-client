@@ -1,0 +1,13 @@
+# .coveragerc
+[run]
+branch = True
+disable_warnings = no-data-collected
+omit =
+    */tests/*
+
+[report]
+show_missing = True
+skip_covered = True
+
+[html]
+directory = ./.caches/coverage
