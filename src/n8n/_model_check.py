@@ -28,9 +28,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel
+from pydantic.alias_generators import to_camel
 
 import n8n.models as _models_pkg
-from n8n.models._base import to_camel
 
 # ---------------------------------------------------------------------------
 # Static mapping: first URL path segment → AsyncN8nClient attribute name
@@ -438,10 +438,11 @@ def check_endpoint_coverage(spec: dict[str, Any]) -> tuple[list[str], list[str]]
             continue
 
         base = segments[0]
-        attr_name = _PATH_TO_RESOURCE.get(base)
-        if attr_name is None:
+        maybe_attr = _PATH_TO_RESOURCE.get(base)
+        if maybe_attr is None:
             skipped.append(f"(unknown resource) {path}")
             continue
+        attr_name = maybe_attr
 
         remaining = segments[1:]
 

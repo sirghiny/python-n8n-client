@@ -71,7 +71,11 @@ def raise_for_status(response: "httpx.Response") -> None:
     if response.is_success:
         return
     code = response.status_code
-    exc_class = _STATUS_MAP.get(code, N8nError)
+    exc_class: type[N8nError]
+    if code >= 500:
+        exc_class = ServerError
+    else:
+        exc_class = _STATUS_MAP.get(code, N8nError)
     try:
         body = response.json()
         message = body.get("message") or body.get("error") or response.text

@@ -6,6 +6,7 @@ import os
 import httpx
 
 from n8n._http import HttpClient
+from n8n._pagination import AsyncPaginator, Paginator
 from n8n.resources.audit import AuditResource
 from n8n.resources.credentials import CredentialsResource
 from n8n.resources.data_tables import DataTablesResource
@@ -58,21 +59,22 @@ class AsyncN8nClient:
         self.variables = VariablesResource(self._http)
         self.workflows = WorkflowsResource(self._http)
 
-    async def __aenter__(self) -> "AsyncN8nClient":
+    async def __aenter__(self) -> AsyncN8nClient:
         return self
 
     async def __aexit__(self, *args: object) -> None:
         await self._http.aclose()
 
     async def aclose(self) -> None:
+        """Close the underlying HTTP connection pool."""
         await self._http.aclose()
 
 
 class N8nClient:
     """Sync wrapper around AsyncN8nClient.
 
-    Each method call creates a new event loop run.  For long-running scripts
-    consider using ``AsyncN8nClient`` directly.
+    Each method call runs the coroutine in a dedicated event loop.
+    For long-running scripts consider using ``AsyncN8nClient`` directly.
     """
 
     def __init__(
@@ -81,44 +83,59 @@ class N8nClient:
         api_key: str | None = None,
         timeout: float = 30.0,
     ) -> None:
+        self._loop = asyncio.new_event_loop()
         self._async_client = AsyncN8nClient(
             base_url=base_url,
             api_key=api_key,
             timeout=timeout,
         )
 
-        self.audit = _SyncProxy(self._async_client.audit)
-        self.credentials = _SyncProxy(self._async_client.credentials)
-        self.data_tables = _SyncProxy(self._async_client.data_tables)
-        self.executions = _SyncProxy(self._async_client.executions)
-        self.projects = _SyncProxy(self._async_client.projects)
-        self.source_control = _SyncProxy(self._async_client.source_control)
-        self.tags = _SyncProxy(self._async_client.tags)
-        self.users = _SyncProxy(self._async_client.users)
-        self.variables = _SyncProxy(self._async_client.variables)
-        self.workflows = _SyncProxy(self._async_client.workflows)
+        self.audit = _SyncProxy(self._async_client.audit, self._loop)
+        self.credentials = _SyncProxy(self._async_client.credentials, self._loop)
+        self.data_tables = _SyncProxy(self._async_client.data_tables, self._loop)
+        self.executions = _SyncProxy(self._async_client.executions, self._loop)
+        self.projects = _SyncProxy(self._async_client.projects, self._loop)
+        self.source_control = _SyncProxy(self._async_client.source_control, self._loop)
+        self.tags = _SyncProxy(self._async_client.tags, self._loop)
+        self.users = _SyncProxy(self._async_client.users, self._loop)
+        self.variables = _SyncProxy(self._async_client.variables, self._loop)
+        self.workflows = _SyncProxy(self._async_client.workflows, self._loop)
 
-    def __enter__(self) -> "N8nClient":
+    def close(self) -> None:
+        """Close the underlying HTTP connection pool and event loop."""
+        self._loop.run_until_complete(self._async_client.aclose())
+        self._loop.close()
+
+    def __enter__(self) -> N8nClient:
         return self
 
     def __exit__(self, *args: object) -> None:
-        asyncio.get_event_loop().run_until_complete(self._async_client.aclose())
+        self.close()
 
 
 class _SyncProxy:
     """Wraps an async resource and makes its coroutine methods synchronous."""
 
-    def __init__(self, resource: object) -> None:
+    def __init__(self, resource: object, loop: asyncio.AbstractEventLoop) -> None:
         self._resource = resource
+        self._loop = loop
 
     def __getattr__(self, name: str) -> object:
         attr = getattr(self._resource, name)
         if asyncio.iscoroutinefunction(attr):
 
             def sync_wrapper(*args: object, **kwargs: object) -> object:
-                return asyncio.get_event_loop().run_until_complete(
-                    attr(*args, **kwargs)
-                )
+                return self._loop.run_until_complete(attr(*args, **kwargs))
 
             return sync_wrapper
+        if callable(attr):
+            loop = self._loop
+
+            def wrapper(*args: object, **kwargs: object) -> object:
+                result = attr(*args, **kwargs)
+                if isinstance(result, AsyncPaginator):
+                    return Paginator(result._fetch_page, loop=loop, **result._params)
+                return result
+
+            return wrapper
         return attr

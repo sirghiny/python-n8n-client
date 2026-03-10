@@ -50,9 +50,27 @@ class TestBuildBasic:
     def test_linear_chain(self):
         b = (
             _make_builder()
-            .add_node("A", "n8n-nodes-base.webhook", 2, (0, 0), {})
-            .add_node("B", "n8n-nodes-base.set", 3, (200, 0), {})
-            .add_node("C", "n8n-nodes-base.set", 3, (400, 0), {})
+            .add_node(
+                name="A",
+                type="n8n-nodes-base.webhook",
+                type_version=2,
+                position=(0, 0),
+                parameters={},
+            )
+            .add_node(
+                name="B",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(200, 0),
+                parameters={},
+            )
+            .add_node(
+                name="C",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(400, 0),
+                parameters={},
+            )
             .connect("A", "B")
             .connect("B", "C")
         )
@@ -67,9 +85,27 @@ class TestBuildBasic:
     def test_fan_out(self):
         b = (
             _make_builder()
-            .add_node("Trigger", "n8n-nodes-base.webhook", 2, (0, 0), {})
-            .add_node("SlackNode", "n8n-nodes-base.slack", 2, (200, -80), {})
-            .add_node("HTTP", "n8n-nodes-base.httpRequest", 4, (200, 80), {})
+            .add_node(
+                name="Trigger",
+                type="n8n-nodes-base.webhook",
+                type_version=2,
+                position=(0, 0),
+                parameters={},
+            )
+            .add_node(
+                name="SlackNode",
+                type="n8n-nodes-base.slack",
+                type_version=2,
+                position=(200, -80),
+                parameters={},
+            )
+            .add_node(
+                name="HTTP",
+                type="n8n-nodes-base.httpRequest",
+                type_version=4,
+                position=(200, 80),
+                parameters={},
+            )
             .connect("Trigger", "SlackNode")
             .connect("Trigger", "HTTP")
         )
@@ -81,9 +117,27 @@ class TestBuildBasic:
     def test_branch_outputs(self):
         b = (
             _make_builder()
-            .add_node("If", "n8n-nodes-base.if", 2, (0, 0), {})
-            .add_node("True Branch", "n8n-nodes-base.set", 3, (200, -80), {})
-            .add_node("False Branch", "n8n-nodes-base.set", 3, (200, 80), {})
+            .add_node(
+                name="If",
+                type="n8n-nodes-base.if",
+                type_version=2,
+                position=(0, 0),
+                parameters={},
+            )
+            .add_node(
+                name="True Branch",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(200, -80),
+                parameters={},
+            )
+            .add_node(
+                name="False Branch",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(200, 80),
+                parameters={},
+            )
             .connect("If", "True Branch", source_output=0)
             .connect("If", "False Branch", source_output=1)
         )
@@ -101,8 +155,20 @@ class TestValidation:
         with pytest.raises(WorkflowBuildError, match="Duplicate node name"):
             (
                 _make_builder()
-                .add_node("A", "n8n-nodes-base.webhook", 2, (0, 0), {})
-                .add_node("A", "n8n-nodes-base.set", 3, (200, 0), {})
+                .add_node(
+                    name="A",
+                    type="n8n-nodes-base.webhook",
+                    type_version=2,
+                    position=(0, 0),
+                    parameters={},
+                )
+                .add_node(
+                    name="A",
+                    type="n8n-nodes-base.set",
+                    type_version=3,
+                    position=(200, 0),
+                    parameters={},
+                )
             )
 
     def test_unknown_target_raises(self):
@@ -119,13 +185,35 @@ class TestValidation:
     def test_orphan_node_warns(self):
         b = (
             _make_builder()
-            .add_node("A", "n8n-nodes-base.webhook", 2, (0, 0), {})
-            .add_node("Orphan", "n8n-nodes-base.set", 3, (200, 0), {})
+            .add_node(
+                name="A",
+                type="n8n-nodes-base.webhook",
+                type_version=2,
+                position=(0, 0),
+                parameters={},
+            )
+            .add_node(
+                name="Orphan",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(200, 0),
+                parameters={},
+            )
         )
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             b.build()
         assert any("Orphan" in str(warning.message) for warning in w)
+
+    def test_multiple_errors_collected(self):
+        """Validate collects all errors in a single exception."""
+        b = _add_webhook(_make_builder())
+        b._edges.append(("Ghost1", "Ghost2", 0))
+        with pytest.raises(WorkflowBuildError) as exc_info:
+            b.build()
+        msg = str(exc_info.value)
+        assert "Ghost1" in msg
+        assert "Ghost2" in msg
 
 
 class TestSettings:
@@ -139,13 +227,36 @@ class TestSettings:
         wf = b.build()
         assert wf.settings is not None
 
+    def test_settings_merge(self):
+        """Multiple settings() calls should merge, not replace."""
+        b = (
+            _add_webhook(_make_builder())
+            .settings(timezone="UTC")
+            .settings(execution_timeout=300)
+        )
+        wf = b.build()
+        assert wf.settings.timezone == "UTC"
+        assert wf.settings.execution_timeout == 300
+
 
 class TestAutoPosition:
     def test_auto_position_assigns_coordinates(self):
         b = (
             _make_builder()
-            .add_node("A", "n8n-nodes-base.webhook", 2, (0, 0), {})
-            .add_node("B", "n8n-nodes-base.set", 3, (0, 0), {})
+            .add_node(
+                name="A",
+                type="n8n-nodes-base.webhook",
+                type_version=2,
+                position=(0, 0),
+                parameters={},
+            )
+            .add_node(
+                name="B",
+                type="n8n-nodes-base.set",
+                type_version=3,
+                position=(0, 0),
+                parameters={},
+            )
             .connect("A", "B")
         )
         wf = b.build(auto_position=True)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -49,8 +48,8 @@ class DataTable(N8nModel):
     name: str
     columns: list[DataTableColumn]
     project_id: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: str
+    updated_at: str
 
 
 class CreateDataTableRequest(N8nModel):
@@ -64,8 +63,13 @@ class UpdateDataTableRequest(N8nModel):
 
 class DataTableRow(N8nModel):
     id: int | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+    @property
+    def fields(self) -> dict[str, Any]:
+        """Returns any dynamic columns stored on the row."""
+        return self.model_extra or {}
 
 
 class RowFilterCondition(N8nModel):

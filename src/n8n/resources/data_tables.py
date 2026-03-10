@@ -17,6 +17,8 @@ from n8n.resources._base import BaseResource
 
 
 class DataTablesResource(BaseResource):
+    """Operations on /data-tables."""
+
     async def list(
         self,
         *,
@@ -25,6 +27,7 @@ class DataTablesResource(BaseResource):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> PaginatedList[DataTable]:
+        """List data tables with optional filtering and pagination."""
         params = {
             "filter": filter,
             "sortBy": sort_by,
@@ -35,26 +38,30 @@ class DataTablesResource(BaseResource):
         return PaginatedList[DataTable].model_validate(resp.json())
 
     async def create(self, body: CreateDataTableRequest) -> DataTable:
+        """Create a new data table."""
         resp = await self._http.request(
             "POST",
             "/data-tables",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
         return DataTable.model_validate(resp.json())
 
     async def get(self, id: str) -> DataTable:
+        """Get a data table by ID."""
         resp = await self._http.request("GET", f"/data-tables/{id}")
         return DataTable.model_validate(resp.json())
 
     async def update(self, id: str, body: UpdateDataTableRequest) -> DataTable:
+        """Update a data table by ID."""
         resp = await self._http.request(
             "PATCH",
             f"/data-tables/{id}",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
         return DataTable.model_validate(resp.json())
 
     async def delete(self, id: str) -> None:
+        """Delete a data table by ID."""
         await self._http.request("DELETE", f"/data-tables/{id}")
 
     async def list_rows(
@@ -67,6 +74,7 @@ class DataTablesResource(BaseResource):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> PaginatedList[DataTableRow]:
+        """List rows in a data table with optional filtering."""
         params = {
             "filter": filter,
             "sortBy": sort_by,
@@ -78,26 +86,29 @@ class DataTablesResource(BaseResource):
         return PaginatedList[DataTableRow].model_validate(resp.json())
 
     async def insert_rows(self, id: str, body: InsertRowsRequest) -> Any:
+        """Insert rows into a data table."""
         resp = await self._http.request(
             "POST",
             f"/data-tables/{id}/rows",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
         return resp.json()
 
     async def update_rows(self, id: str, body: UpdateRowsRequest) -> Any:
+        """Update rows in a data table matching a filter."""
         resp = await self._http.request(
             "PATCH",
             f"/data-tables/{id}/rows/update",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
         return resp.json()
 
     async def upsert_row(self, id: str, body: UpsertRowRequest) -> Any:
+        """Upsert a row in a data table."""
         resp = await self._http.request(
             "POST",
             f"/data-tables/{id}/rows/upsert",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
         return resp.json()
 
@@ -109,23 +120,33 @@ class DataTablesResource(BaseResource):
         return_data: bool | None = None,
         dry_run: bool | None = None,
     ) -> Any:
+        """Delete rows from a data table matching a filter."""
         params = {
             "filter": filter,
             "returnData": return_data,
             "dryRun": dry_run,
         }
         resp = await self._http.request(
-            "DELETE", f"/data-tables/{id}/rows/delete", params=params
+            "DELETE",
+            f"/data-tables/{id}/rows/delete",
+            params=params,
         )
         return resp.json()
 
     def list_all(self, **params: object) -> AsyncPaginator[DataTable]:
+        """Auto-paginating iterator over all data tables."""
         return self._list_all(self.list, **params)
 
     def list_rows_all(self, id: str, **params: object) -> AsyncPaginator[DataTableRow]:
+        """Auto-paginating iterator over all rows in a data table."""
+
         async def _fetch(
             cursor: str | None = None, **kw: object
         ) -> PaginatedList[DataTableRow]:
-            return await self.list_rows(id, cursor=cursor, **kw)  # type: ignore[arg-type]
+            return await self.list_rows(
+                id,
+                cursor=cursor,
+                **kw,  # type: ignore[arg-type]
+            )
 
         return self._list_all(_fetch, **params)

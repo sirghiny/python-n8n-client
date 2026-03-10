@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from n8n._compat import check_compatibility
 from n8n.builder import WorkflowBuilder
 from n8n.client import AsyncN8nClient, N8nClient

@@ -11,6 +11,8 @@ T = TypeVar("T", bound=N8nModel)
 
 
 class BaseResource:
+    """Base class for all resource groups."""
+
     def __init__(self, http: HttpClient) -> None:
         self._http = http
 

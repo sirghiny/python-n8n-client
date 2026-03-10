@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -39,8 +38,8 @@ class Node(N8nModel):
     position: list[float]
     parameters: dict[str, Any] = {}
     credentials: dict[str, Any] | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 class WorkflowSettings(N8nModel):
@@ -69,8 +68,8 @@ class SharedWorkflow(N8nModel):
     workflow_id: str | None = None
     project_id: str | None = None
     project: SharedWorkflowProject | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 class ActiveVersion(N8nModel):
@@ -79,16 +78,16 @@ class ActiveVersion(N8nModel):
     nodes: list[Node] | None = None
     connections: dict[str, Any] | None = None
     authors: str | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 class Workflow(N8nModel):
     id: str | None = None
     name: str
     active: bool | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
     nodes: list[Node] = []
     connections: dict[str, Any] = {}
     settings: WorkflowSettings = WorkflowSettings()
@@ -106,5 +105,5 @@ class WorkflowVersion(N8nModel):
     authors: str
     name: str | None = None
     description: str | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None

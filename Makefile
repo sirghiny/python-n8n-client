@@ -77,7 +77,7 @@ bump-minor:
 bump-major:
 	$(VENV_PREFIX)/bump-my-version bump major
 
-check: lint typecheck test
+check: lint typecheck test-all
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 
 from n8n._version import __version__
@@ -16,12 +18,17 @@ class HttpClient:
         timeout: float = 30.0,
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
-        api_base = base_url.rstrip("/") + "/api/v1"
+        api_base = base_url.rstrip("/")
+        if not api_base.endswith("/api/v1"):
+            api_base += "/api/v1"
         default_headers = {
             "X-N8N-API-KEY": api_key,
             "User-Agent": f"python-n8n/{__version__}",
         }
         if http_client is not None:
+            # Merge SDK headers into the user-provided client
+            http_client.headers.update(default_headers)
+            http_client.base_url = httpx.URL(api_base)
             self._client = http_client
         else:
             self._client = httpx.AsyncClient(
@@ -35,8 +42,8 @@ class HttpClient:
         method: str,
         path: str,
         *,
-        params: dict | None = None,
-        json: dict | list | None = None,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | list[Any] | None = None,
     ) -> httpx.Response:
         # Strip None query params
         clean_params = (

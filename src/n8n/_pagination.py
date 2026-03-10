@@ -46,18 +46,20 @@ class Paginator(Generic[T]):
     def __init__(
         self,
         fetch_page: Callable[..., Coroutine[Any, Any, PaginatedList[T]]],
+        *,
+        loop: asyncio.AbstractEventLoop | None = None,
         **params: object,
     ) -> None:
         self._async_paginator: AsyncPaginator[T] = AsyncPaginator(fetch_page, **params)
+        self._loop = loop or asyncio.new_event_loop()
 
     def __iter__(self) -> Iterator[T]:
-        loop = asyncio.get_event_loop()
-
         async def collect_all() -> list[T]:
             return await self._async_paginator.collect()
 
-        items = loop.run_until_complete(collect_all())
+        items = self._loop.run_until_complete(collect_all())
         return iter(items)
 
     def collect(self) -> list[T]:
+        """Drain all pages into a list."""
         return list(self)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from n8n.models._base import N8nModel
@@ -10,16 +9,16 @@ class CredentialSharedItem(N8nModel):
     id: str
     name: str
     role: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: str
+    updated_at: str
 
 
 class CredentialResponse(N8nModel):
     id: str
     name: str
     type: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: str
+    updated_at: str
 
 
 class CredentialListItem(CredentialResponse):
@@ -30,10 +29,10 @@ class Credential(N8nModel):
     id: str | None = None
     name: str
     type: str
-    data: dict[str, Any]
+    data: dict[str, Any] | None = None
     is_resolvable: bool | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 # Alias for create — same shape as Credential

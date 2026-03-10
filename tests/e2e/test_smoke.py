@@ -15,7 +15,15 @@ import pytest
 from n8n.builder import WorkflowBuilder
 from n8n.client import AsyncN8nClient
 from n8n.exceptions import ForbiddenError
+from n8n.models.credentials import CredentialCreate
+from n8n.models.data_tables import (
+    CreateDataTableRequest,
+    DataTableColumn,
+    InsertRowsRequest,
+)
+from n8n.models.projects import Project
 from n8n.models.tags import Tag
+from n8n.models.users import UserCreate
 from n8n.models.variables import VariableCreate
 from n8n.models.workflows import Workflow, WorkflowSettings
 
@@ -194,6 +202,214 @@ class TestWorkflowExecution:
             # Fetch full details including node output data
             details = await live_client.executions.get(execution.id, include_data=True)
             assert details.finished is True
+
+        finally:
+            await live_client.workflows.deactivate(wf_id)
+            await live_client.workflows.delete(wf_id)
+
+
+@pytest.mark.e2e
+class TestDataTablesCRUD:
+    async def test_data_tables_lifecycle(self, live_client: AsyncN8nClient):
+        # 1. Create table
+        try:
+            table = await live_client.data_tables.create(
+                CreateDataTableRequest(
+                    name=f"e2e_smoke_table_{uuid.uuid4().hex[:6]}",
+                    columns=[
+                        DataTableColumn(name="email", type="string"),
+                        DataTableColumn(name="score", type="number"),
+                        DataTableColumn(name="is_active", type="boolean"),
+                    ],
+                )
+            )
+        except ForbiddenError as exc:
+            if "license" in str(exc).lower():
+                pytest.skip("Data Tables not available on this license.")
+            raise
+
+        assert table.id is not None
+        table_id = table.id
+
+        try:
+            # 2. Insert rows
+            inserted = await live_client.data_tables.insert_rows(
+                table_id,
+                InsertRowsRequest(
+                    data=[
+                        {"email": "alice@example.com", "score": 90, "is_active": True},
+                        {"email": "bob@example.com", "score": 40, "is_active": False},
+                    ],
+                    return_type="all",
+                ),
+            )
+            assert len(inserted) == 2
+
+            # 3. List rows with filter
+            filter_str = '{"type":"and","filters":[{"columnName":"is_active","condition":"eq","value":true}]}'  # noqa: E501
+            active_rows = await live_client.data_tables.list_rows(
+                table_id, filter=filter_str
+            )
+            assert len(active_rows.data) == 1
+            assert active_rows.data[0].fields["email"] == "alice@example.com"
+
+        finally:
+            # 4. Clean up table
+            await live_client.data_tables.delete(table_id)
+
+
+@pytest.mark.e2e
+class TestCredentialsCRUD:
+    async def test_credentials_lifecycle(self, live_client: AsyncN8nClient):
+        # 1. Create a dummy Header Auth credential
+        cred = await live_client.credentials.create(
+            CredentialCreate(
+                name=f"E2E Smoke Cred {uuid.uuid4().hex[:6]}",
+                type="httpHeaderAuth",
+                data={"name": "X-Test-Header", "value": "test-secret"},
+            )
+        )
+        assert cred.id is not None
+        cred_id = cred.id
+
+        try:
+            # 2. List credentials
+            page = await live_client.credentials.list(limit=50)
+            assert any(c.id == cred_id for c in page.data)
+
+            # 3. Get schema
+            schema = await live_client.credentials.get_schema("httpHeaderAuth")
+            assert "name" in schema.get("properties", {})
+        finally:
+            # 4. Delete
+            await live_client.credentials.delete(cred_id)
+
+
+@pytest.mark.e2e
+class TestProjectsAndUsersCRUD:
+    async def test_projects_and_users(self, live_client: AsyncN8nClient):
+        # Setup: Some of these features are quota/license restricted
+        project_id = None
+        user_id = None
+
+        try:
+            # 1. Create a project
+            try:
+                # Projects API returns 201 No Content, so we must list to confirm
+                await live_client.projects.create(Project(name="E2E Smoke Project"))
+                projects = await live_client.projects.list(limit=10)
+                proj = next(
+                    (p for p in projects.data if p.name == "E2E Smoke Project"), None
+                )
+                assert proj is not None
+                project_id = proj.id
+            except ForbiddenError as exc:
+                if "license" in str(exc).lower() or "quota" in str(exc).lower():
+                    pytest.skip("Projects API restricted or quota exceeded.")
+                raise
+
+            # 2. Create a user (invitation)
+            try:
+                users = await live_client.users.create(
+                    [
+                        UserCreate(
+                            email=f"e2e-{uuid.uuid4().hex[:6]}@example.com",
+                            global_role="global:member",
+                        )
+                    ]
+                )
+                assert len(users) == 1
+                assert users[0].id is not None
+                user_id = users[0].id
+            except ForbiddenError as exc:
+                if "license" in str(exc).lower() or "quota" in str(exc).lower():
+                    pytest.skip("Users API restricted or quota exceeded.")
+                raise
+
+        finally:
+            # Cleanup
+            if project_id:
+                await live_client.projects.delete(project_id)
+            if user_id:
+                try:
+                    await live_client.users.delete(user_id)
+                except httpx.HTTPStatusError:  # User management might be buggy locally
+                    pass
+
+
+@pytest.mark.e2e
+class TestAudit:
+    async def test_audit_generate(self, live_client: AsyncN8nClient):
+        try:
+            report = await live_client.audit.generate()
+            # As long as it succeeds and gives an audit structure, the test passes
+            assert report is not None
+        except ForbiddenError as exc:
+            if "license" in str(exc).lower():
+                pytest.skip("Audit endpoint not available on this license.")
+            raise
+
+
+@pytest.mark.e2e
+class TestExecutionsAdvanced:
+    async def test_execution_retry(
+        self, live_client: AsyncN8nClient, e2e_base_url: str
+    ):
+        # 1. Create a workflow that immediately fails
+        webhook_path = f"e2e-adv-{uuid.uuid4().hex[:8]}"
+        wf_model = (
+            WorkflowBuilder("E2E — Advanced Executions")
+            .add_node(
+                name="Trigger",
+                type="n8n-nodes-base.webhook",
+                type_version=2,
+                position=(0, 300),
+                parameters={
+                    "httpMethod": "POST",
+                    "path": webhook_path,
+                    "responseMode": "lastNode",
+                },
+            )
+            .add_node(
+                name="Process",
+                type="n8n-nodes-base.code",
+                type_version=2,
+                position=(300, 300),
+                parameters={
+                    "mode": "runOnceForAllItems",
+                    "jsCode": "throw new Error('intentional failure');",
+                },
+            )
+            .connect("Trigger", "Process")
+            .settings(timezone="UTC", save_data_error_execution="all")
+            .build()
+        )
+
+        wf = await live_client.workflows.create(wf_model)
+        assert wf.id is not None
+        wf_id = wf.id
+
+        try:
+            await live_client.workflows.activate(wf_id)
+
+            # Trigger the execution, it should throw an error instantly
+            async with httpx.AsyncClient() as http:
+                resp = await http.post(
+                    f"{e2e_base_url}/webhook/{wf_id}/trigger/{webhook_path}",
+                    json={"hello": "advanced"},
+                    timeout=5.0,
+                )
+            assert resp.status_code >= 400
+
+            # 2. Find failed execution
+            page = await live_client.executions.list(workflow_id=wf_id, limit=5)
+            failed = [ex for ex in page.data if ex.status == "error"]
+            assert len(failed) > 0, "No failed execution found"
+            execution_id = failed[0].id
+
+            # 3. Retry the execution
+            new_execution = await live_client.executions.retry(execution_id)
+            assert new_execution.id != execution_id
 
         finally:
             await live_client.workflows.deactivate(wf_id)

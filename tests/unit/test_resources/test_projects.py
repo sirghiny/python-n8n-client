@@ -38,10 +38,12 @@ async def test_list(client, httpx_mock: HTTPXMock):
 
 async def test_create(client, httpx_mock: HTTPXMock):
     httpx_mock.add_response(
-        url=f"{BASE}/api/v1/projects", method="POST", json=PROJECT_DATA
+        url=f"{BASE}/api/v1/projects",
+        method="POST",
+        status_code=201,
     )
-    project = await client.projects.create(Project(name="My Project"))
-    assert project.id == "p1"
+    result = await client.projects.create(Project(name="My Project"))
+    assert result is None
 
 
 async def test_update(client, httpx_mock: HTTPXMock):

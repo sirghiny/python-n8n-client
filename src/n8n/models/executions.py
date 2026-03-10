@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -44,10 +43,10 @@ class Execution(N8nModel):
     mode: ExecutionMode | None = None
     retry_of: str | int | None = None
     retry_success_id: str | int | None = None
-    started_at: datetime | None = None
-    stopped_at: datetime | None = None
+    started_at: str | None = None
+    stopped_at: str | None = None
     workflow_id: str | int | None = None
-    wait_till: datetime | None = None
+    wait_till: str | None = None
     custom_data: dict[str, Any] | None = None
     status: ExecutionStatus | None = None
 
@@ -55,5 +54,5 @@ class Execution(N8nModel):
 class StopManyRequest(N8nModel):
     status: list[StopManyStatus]
     workflow_id: str | None = None
-    started_after: datetime | None = None
-    started_before: datetime | None = None
+    started_after: str | None = None
+    started_before: str | None = None

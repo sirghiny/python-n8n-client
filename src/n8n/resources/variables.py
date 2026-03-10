@@ -7,6 +7,8 @@ from n8n.resources._base import BaseResource
 
 
 class VariablesResource(BaseResource):
+    """Operations on /variables."""
+
     async def list(
         self,
         *,
@@ -15,6 +17,7 @@ class VariablesResource(BaseResource):
         limit: int | None = None,
         cursor: str | None = None,
     ) -> PaginatedList[Variable]:
+        """List variables with optional filtering and pagination."""
         params = {
             "projectId": project_id,
             "state": state,
@@ -25,19 +28,25 @@ class VariablesResource(BaseResource):
         return PaginatedList[Variable].model_validate(resp.json())
 
     async def create(self, body: VariableCreate) -> None:
+        """Create a new variable. Returns None (201 no body)."""
         await self._http.request(
-            "POST", "/variables", json=body.model_dump(by_alias=True, exclude_none=True)
+            "POST",
+            "/variables",
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
 
     async def update(self, id: str, body: VariableCreate) -> None:
+        """Update a variable by ID. Returns None (204 no body)."""
         await self._http.request(
             "PUT",
             f"/variables/{id}",
-            json=body.model_dump(by_alias=True, exclude_none=True),
+            json=body.model_dump(by_alias=True, exclude_unset=True),
         )
 
     async def delete(self, id: str) -> None:
+        """Delete a variable by ID. Returns None (204 no body)."""
         await self._http.request("DELETE", f"/variables/{id}")
 
     def list_all(self, **params: object) -> AsyncPaginator[Variable]:
+        """Auto-paginating iterator over all variables."""
         return self._list_all(self.list, **params)

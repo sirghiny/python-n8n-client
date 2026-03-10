@@ -31,7 +31,7 @@ class WorkflowBuilder:
         self._name = name
         self._nodes: dict[str, Node] = {}
         self._edges: list[tuple[str, str, int]] = []  # (source, target, output_idx)
-        self._settings: WorkflowSettings | None = None
+        self._settings_kwargs: dict[str, Any] = {}
 
     # ------------------------------------------------------------------
     # Builder methods (all return self for chaining)
@@ -39,13 +39,15 @@ class WorkflowBuilder:
 
     def add_node(
         self,
+        *,
         name: str,
         type: str,
-        type_version: float,
-        position: tuple[float, float],
+        type_version: float = 1,
+        position: tuple[float, float] = (0, 0),
         parameters: dict[str, Any] | None = None,
+        credentials: dict[str, Any] | None = None,
         **kwargs: Any,
-    ) -> "WorkflowBuilder":
+    ) -> WorkflowBuilder:
         """Add a node to the workflow.
 
         Args:
@@ -54,25 +56,33 @@ class WorkflowBuilder:
             type_version: Node type version number.
             position: (x, y) canvas position tuple.
             parameters: Node parameter dict.
-            **kwargs: Any additional ``Node`` fields (e.g. ``credentials``, ``disabled``).
+            credentials: Node credentials dict.
+            **kwargs: Any additional ``Node`` fields (e.g. ``disabled``).
         """
         if name in self._nodes:
             raise WorkflowBuildError(f"Duplicate node name: {name!r}")
-        node = Node(
-            name=name,
-            type=type,
-            type_version=type_version,
-            position=list(position),
-            parameters=parameters or {},
-            **kwargs,
-        )
+        node_kwargs: dict[str, Any] = {
+            "name": name,
+            "type": type,
+            "type_version": type_version,
+            "position": list(position),
+            "parameters": parameters or {},
+        }
+        if credentials is not None:
+            node_kwargs["credentials"] = credentials
+        node_kwargs.update(kwargs)
+        node = Node(**node_kwargs)
         self._nodes[name] = node
         return self
 
     def connect(
-        self, source: str, target: str, source_output: int = 0
-    ) -> "WorkflowBuilder":
-        """Wire ``source`` output ``source_output`` → ``target`` input 0.
+        self,
+        source: str,
+        target: str,
+        *,
+        source_output: int = 0,
+    ) -> WorkflowBuilder:
+        """Wire ``source`` output ``source_output`` -> ``target`` input 0.
 
         Call multiple times with the same ``source`` to create fan-out.
         Use ``source_output=1`` (etc.) for If/Switch nodes with multiple outputs.
@@ -80,9 +90,12 @@ class WorkflowBuilder:
         self._edges.append((source, target, source_output))
         return self
 
-    def settings(self, **kwargs: Any) -> "WorkflowBuilder":
-        """Set workflow-level settings.  Accepts the same fields as ``WorkflowSettings``."""
-        self._settings = WorkflowSettings(**kwargs)
+    def settings(self, **kwargs: Any) -> WorkflowBuilder:
+        """Set workflow-level settings. Accepts the same fields as ``WorkflowSettings``.
+
+        Multiple calls merge settings; later values override earlier ones.
+        """
+        self._settings_kwargs.update(kwargs)
         return self
 
     # ------------------------------------------------------------------
@@ -108,7 +121,7 @@ class WorkflowBuilder:
             name=self._name,
             nodes=list(self._nodes.values()),
             connections=connections,
-            settings=self._settings or WorkflowSettings(),
+            settings=WorkflowSettings(**self._settings_kwargs),
         )
 
     # ------------------------------------------------------------------
@@ -116,18 +129,19 @@ class WorkflowBuilder:
     # ------------------------------------------------------------------
 
     def _validate(self) -> None:
+        errors: list[str] = []
+
         if not self._nodes:
-            raise WorkflowBuildError("Workflow must contain at least one node.")
+            errors.append("Workflow must contain at least one node.")
 
         for source, target, _ in self._edges:
             if source not in self._nodes:
-                raise WorkflowBuildError(
-                    f"Connection references unknown source node: {source!r}"
-                )
+                errors.append(f"Connection references unknown source node: {source!r}")
             if target not in self._nodes:
-                raise WorkflowBuildError(
-                    f"Connection references unknown target node: {target!r}"
-                )
+                errors.append(f"Connection references unknown target node: {target!r}")
+
+        if errors:
+            raise WorkflowBuildError("\n".join(errors))
 
         # Warn on orphan nodes (no inbound or outbound, and not a trigger type)
         connected_sources = {s for s, _, _ in self._edges}
@@ -186,11 +200,22 @@ class WorkflowBuilder:
                 if in_degree[neighbour] == 0:
                     queue.append(neighbour)
 
-        # Assign positions based on levels
+        # Assign positions based on levels, vertically centering them
         x_step, y_step = 200, 100
+
+        # Count total nodes per level first to center them
+        total_per_level: dict[int, int] = defaultdict(int)
+        for level in levels.values():
+            total_per_level[level] += 1
+
         level_counts: dict[int, int] = defaultdict(int)
         for name, level in levels.items():
             node_obj = self._nodes[name]
             col = level_counts[level]
-            node_obj.position = [level * x_step, col * y_step]
+            total = total_per_level[level]
+
+            # Center the nodes vertically (e.g. if 3 nodes: y = -100, 0, 100)
+            y_offset = (col - (total - 1) / 2) * y_step
+            node_obj.position = [level * x_step, int(y_offset)]
+
             level_counts[level] += 1

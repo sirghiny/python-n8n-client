@@ -14,7 +14,8 @@ def _load_bundled_spec() -> dict[str, Any]:
     ref = importlib.resources.files("n8n").joinpath("openapi.yml")
     with importlib.resources.as_file(ref) as path:
         with open(path) as f:
-            return yaml.safe_load(f)
+            result: dict[str, Any] = yaml.safe_load(f)
+            return result
 
 
 def _fetch_spec_from_url(url: str) -> dict[str, Any]:
@@ -23,11 +24,14 @@ def _fetch_spec_from_url(url: str) -> dict[str, Any]:
     response.raise_for_status()
     ct = response.headers.get("content-type", "")
     if "yaml" in ct or url.endswith(".yml") or url.endswith(".yaml"):
-        return yaml.safe_load(response.text)
+        result: dict[str, Any] = yaml.safe_load(response.text)
+        return result
     try:
-        return response.json()
+        data: dict[str, Any] = response.json()
+        return data
     except Exception:
-        return yaml.safe_load(response.text)
+        fallback: dict[str, Any] = yaml.safe_load(response.text)
+        return fallback
 
 
 def _load_file_spec(path: str) -> dict[str, Any]:
@@ -35,9 +39,11 @@ def _load_file_spec(path: str) -> dict[str, Any]:
     with open(path) as f:
         content = f.read()
     try:
-        return json.loads(content)
+        data: dict[str, Any] = json.loads(content)
+        return data
     except json.JSONDecodeError:
-        return yaml.safe_load(content)
+        result: dict[str, Any] = yaml.safe_load(content)
+        return result
 
 
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
@@ -48,16 +54,17 @@ def _extract_endpoints(spec: dict[str, Any]) -> dict[str, set[str]]:
     result: dict[str, set[str]] = {}
     for path, methods in spec.get("paths", {}).items():
         if isinstance(methods, dict):
-            result[path] = {m.upper() for m in methods if not m.startswith("x-")}
+            result[path] = {m.upper() for m in methods if m.lower() in _HTTP_METHODS}
     return result
 
 
 def _prop_type(prop_schema: dict[str, Any]) -> str:
     """Return a concise type string for a property schema."""
     if "$ref" in prop_schema:
-        return prop_schema["$ref"].rsplit("/", 1)[-1]
-    t = prop_schema.get("type", "")
-    fmt = prop_schema.get("format", "")
+        ref: str = prop_schema["$ref"].rsplit("/", 1)[-1]
+        return ref
+    t: str = prop_schema.get("type", "")
+    fmt: str = prop_schema.get("format", "")
     return f"{t}({fmt})" if fmt else t
 
 
@@ -258,10 +265,10 @@ def check_compatibility(
     remote_keys = set(remote_eps)
 
     added = sorted(
-        f"{next(iter(remote_eps[p]))} {p}" for p in remote_keys - bundled_keys
+        f"{m} {p}" for p in remote_keys - bundled_keys for m in remote_eps[p]
     )
     removed = sorted(
-        f"{next(iter(bundled_eps[p]))} {p}" for p in bundled_keys - remote_keys
+        f"{m} {p}" for p in bundled_keys - remote_keys for m in bundled_eps[p]
     )
     changed = sorted(
         f"{'/'.join(sorted(remote_eps[p]))} {p}"

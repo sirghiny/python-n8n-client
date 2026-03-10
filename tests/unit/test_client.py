@@ -116,23 +116,29 @@ class TestN8nClientSync:
 
 class TestSyncProxy:
     def test_wraps_coroutine_with_sync_callable(self):
+        loop = asyncio.new_event_loop()
+
         class FakeResource:
             async def list(self) -> str:
                 return "ok"
 
-        proxy = _SyncProxy(FakeResource())
+        proxy = _SyncProxy(FakeResource(), loop)
         wrapped = proxy.__getattr__("list")
         assert callable(wrapped)
         assert not asyncio.iscoroutinefunction(wrapped)
+        loop.close()
 
     def test_passes_through_non_coroutine(self):
+        loop = asyncio.new_event_loop()
+
         class FakeResource:
             limit = 100
 
             def helper(self) -> int:
                 return 42
 
-        proxy = _SyncProxy(FakeResource())
+        proxy = _SyncProxy(FakeResource(), loop)
         assert proxy.__getattr__("limit") == 100
         assert callable(proxy.__getattr__("helper"))
         assert not asyncio.iscoroutinefunction(proxy.__getattr__("helper"))
+        loop.close()

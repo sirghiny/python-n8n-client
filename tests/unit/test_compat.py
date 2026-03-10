@@ -1,4 +1,4 @@
-"""Tests for schema drift detection (_compat.py), CLI (__main__.py), and SDK coverage (_model_check.py)."""
+"""Tests for schema drift detection, CLI, and SDK coverage."""
 
 from __future__ import annotations
 
