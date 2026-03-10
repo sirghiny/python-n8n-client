@@ -1,4 +1,4 @@
-"""Tests for schema drift detection (_compat.py) and CLI (__main__.py)."""
+"""Tests for schema drift detection (_compat.py), CLI (__main__.py), and SDK coverage (_model_check.py)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,16 @@ from n8n._compat import (
     _load_file_spec,
     check_compatibility,
 )
+from n8n._model_check import (
+    CoverageReport,
+    _candidate_methods,
+    _flatten_schema_props,
+    _schema_to_class_name,
+    check_coverage,
+    check_endpoint_coverage,
+    check_schema_coverage,
+)
+from n8n.models._base import N8nModel
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -541,3 +551,430 @@ def test_check_compatibility_schema_diff(tmp_path):
     report = check_compatibility(remote_spec_path=str(f))
     assert report.is_compatible is False
     assert any("_e2e_new_field" in d for d in report.schema_diffs)
+
+
+# ---------------------------------------------------------------------------
+# _schema_to_class_name
+# ---------------------------------------------------------------------------
+
+
+def test_schema_to_class_name_camelcase():
+    assert _schema_to_class_name("tag") == "Tag"
+    assert _schema_to_class_name("credentialListItem") == "CredentialListItem"
+    assert _schema_to_class_name("workflowSettings") == "WorkflowSettings"
+
+
+def test_schema_to_class_name_kebabcase():
+    # Generic kebab-case (not in the alias map) → PascalCase concatenation
+    assert _schema_to_class_name("some-new-thing") == "SomeNewThing"
+    assert _schema_to_class_name("foo-bar") == "FooBar"
+
+
+def test_schema_to_class_name_alias():
+    """Known exceptions use the explicit alias, not the derived name."""
+    assert _schema_to_class_name("audit") == "AuditReport"
+    assert _schema_to_class_name("Audit") == "AuditReport"
+    assert _schema_to_class_name("pull") == "PullRequest"
+    assert _schema_to_class_name("create-credential-response") == "CredentialResponse"
+    assert _schema_to_class_name("update-credential-request") == "CredentialUpdate"
+
+
+# ---------------------------------------------------------------------------
+# _flatten_schema_props
+# ---------------------------------------------------------------------------
+
+
+def test_flatten_schema_props_simple():
+    schema = {
+        "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+        "required": ["name"],
+    }
+    props, required = _flatten_schema_props(schema, {})
+    assert "id" in props
+    assert "name" in props
+    assert required == {"name"}
+
+
+def test_flatten_schema_props_no_properties():
+    props, required = _flatten_schema_props({}, {})
+    assert props == {}
+    assert required == set()
+
+
+def test_flatten_schema_props_allof_merges():
+    """allOf with a $ref resolves and merges the referenced schema's properties."""
+    all_schemas = {
+        "Base": {
+            "properties": {"id": {"type": "string"}},
+            "required": ["id"],
+        }
+    }
+    schema = {
+        "allOf": [
+            {"$ref": "#/components/schemas/Base"},
+            {"properties": {"name": {"type": "string"}}, "required": ["name"]},
+        ]
+    }
+    props, required = _flatten_schema_props(schema, all_schemas)
+    assert "id" in props
+    assert "name" in props
+    assert required == {"id", "name"}
+
+
+def test_flatten_schema_props_allof_unknown_ref_skipped():
+    """An unresolvable $ref in allOf is silently skipped (no KeyError)."""
+    schema = {"allOf": [{"$ref": "#/components/schemas/DoesNotExist"}]}
+    props, required = _flatten_schema_props(schema, {})
+    assert props == {}
+
+
+# ---------------------------------------------------------------------------
+# _candidate_methods
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "method,remaining,expected_in_result",
+    [
+        ("get", [], "list"),
+        ("post", [], "create"),
+        ("get", ["{id}"], "get"),
+        ("put", ["{id}"], "update"),
+        ("patch", ["{id}"], "update"),
+        ("delete", ["{id}"], "delete"),
+        ("post", ["{id}", "activate"], "activate"),
+        ("post", ["{id}", "deactivate"], "deactivate"),
+        ("get", ["{id}", "tags"], "get_tags"),
+        ("get", ["{id}", "rows"], "list_rows"),
+        ("put", ["{id}", "transfer"], "transfer"),
+        ("delete", ["{id}", "rows"], "delete_rows"),
+    ],
+)
+def test_candidate_methods_covers_common_patterns(
+    method, remaining, expected_in_result
+):
+    candidates = _candidate_methods(method, remaining)
+    assert candidates is not None
+    assert expected_in_result in candidates
+
+
+def test_candidate_methods_complex_path_returns_none():
+    """Two path params and no non-param segments is too complex to classify."""
+    assert _candidate_methods("get", ["{id}", "{versionId}"]) is None
+
+
+def test_candidate_methods_post_collection_includes_alternatives():
+    """POST on a collection should also accept 'generate', 'add', etc."""
+    candidates = _candidate_methods("post", [])
+    assert "create" in candidates
+    assert "generate" in candidates
+
+
+# ---------------------------------------------------------------------------
+# check_schema_coverage
+# ---------------------------------------------------------------------------
+
+
+def test_check_schema_coverage_matching_model(monkeypatch):
+    """A schema whose required fields are all present on the model → no issues."""
+
+    class MyWidget(N8nModel):
+        name: str
+        widget_id: str | None = None
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_models", lambda: {"MyWidget": MyWidget}
+    )
+    spec = {
+        "components": {
+            "schemas": {
+                "myWidget": {
+                    "properties": {
+                        "name": {"type": "string"},
+                        "widgetId": {"type": "string"},
+                    },
+                    "required": ["name"],
+                }
+            }
+        }
+    }
+    missing_models, missing_required, _ = check_schema_coverage(spec)
+    assert missing_models == []
+    assert missing_required == []
+
+
+def test_check_schema_coverage_missing_required_field(monkeypatch):
+    """A required spec field absent from the model is reported."""
+
+    class Incomplete(N8nModel):
+        widget_id: str | None = None  # 'name' is missing
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_models", lambda: {"MyWidget": Incomplete}
+    )
+    spec = {
+        "components": {
+            "schemas": {
+                "myWidget": {
+                    "properties": {"name": {"type": "string"}},
+                    "required": ["name"],
+                }
+            }
+        }
+    }
+    _, missing_required, _ = check_schema_coverage(spec)
+    assert any("name" in f for f in missing_required)
+
+
+def test_check_schema_coverage_missing_optional_field(monkeypatch):
+    """An optional spec field absent from the model appears in missing_optional (informational)."""
+
+    class Minimal(N8nModel):
+        name: str
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_models", lambda: {"MyWidget": Minimal}
+    )
+    spec = {
+        "components": {
+            "schemas": {
+                "myWidget": {
+                    "properties": {
+                        "name": {"type": "string"},
+                        "color": {"type": "string"},  # optional, not on model
+                    },
+                    "required": ["name"],
+                }
+            }
+        }
+    }
+    _, missing_required, missing_optional = check_schema_coverage(spec)
+    assert missing_required == []
+    assert any("color" in f for f in missing_optional)
+
+
+def test_check_schema_coverage_missing_model(monkeypatch):
+    """A schema with no matching model class is reported as missing."""
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {})
+    spec = {
+        "components": {
+            "schemas": {"phantom": {"properties": {"x": {"type": "string"}}}}
+        }
+    }
+    missing_models, _, _ = check_schema_coverage(spec)
+    assert "phantom" in missing_models
+
+
+def test_check_schema_coverage_skipped_schemas(monkeypatch):
+    """Schemas in _SCHEMA_SKIP are never reported as missing."""
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {})
+    spec = {
+        "components": {"schemas": {"tagList": {}, "error": {}, "variable.create": {}}}
+    }
+    missing_models, _, _ = check_schema_coverage(spec)
+    assert missing_models == []
+
+
+def test_check_schema_coverage_allof_required_field_merged(monkeypatch):
+    """A required field inherited via allOf/$ref is checked against the model."""
+
+    class Widget(N8nModel):
+        widget_id: str  # has 'widgetId' alias, but missing the base 'id'
+
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {"Widget": Widget})
+    spec = {
+        "components": {
+            "schemas": {
+                "Base": {"properties": {"id": {"type": "string"}}, "required": ["id"]},
+                "widget": {
+                    "allOf": [
+                        {"$ref": "#/components/schemas/Base"},
+                        {"properties": {"widgetId": {"type": "string"}}},
+                    ]
+                },
+            }
+        }
+    }
+    _, missing_required, _ = check_schema_coverage(spec)
+    assert any("id" in f for f in missing_required)
+
+
+# ---------------------------------------------------------------------------
+# check_endpoint_coverage
+# ---------------------------------------------------------------------------
+
+
+def test_check_endpoint_coverage_covered(monkeypatch):
+    """Endpoints whose derived method names exist on the resource are not reported."""
+
+    class FakeTags:
+        def list(self): ...
+        def create(self): ...
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_resources", lambda: {"tags": FakeTags}
+    )
+    spec = {"paths": {"/tags": {"get": {}, "post": {}}}}
+    uncovered, _ = check_endpoint_coverage(spec)
+    assert uncovered == []
+
+
+def test_check_endpoint_coverage_missing_method(monkeypatch):
+    """An endpoint whose expected method is absent from the resource is reported."""
+
+    class FakeTags:
+        def list(self): ...  # 'create' is missing
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_resources", lambda: {"tags": FakeTags}
+    )
+    spec = {"paths": {"/tags": {"post": {}}}}
+    uncovered, _ = check_endpoint_coverage(spec)
+    assert any("/tags" in ep for ep in uncovered)
+
+
+def test_check_endpoint_coverage_unknown_resource_is_skipped(monkeypatch):
+    """A path whose first segment has no resource mapping goes into skipped, not uncovered."""
+    monkeypatch.setattr("n8n._model_check._discover_resources", lambda: {})
+    spec = {"paths": {"/unknown-resource": {"get": {}}}}
+    uncovered, skipped = check_endpoint_coverage(spec)
+    assert uncovered == []
+    assert any("unknown-resource" in ep for ep in skipped)
+
+
+def test_check_endpoint_coverage_complex_path_skipped(monkeypatch):
+    """Paths too complex to classify go into skipped."""
+
+    class FakeWorkflows:
+        def get_version(self, id, version_id): ...
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_resources", lambda: {"workflows": FakeWorkflows}
+    )
+    spec = {"paths": {"/workflows/{id}/{versionId}": {"get": {}}}}
+    uncovered, skipped = check_endpoint_coverage(spec)
+    assert uncovered == []
+    assert any("{versionId}" in ep for ep in skipped)
+
+
+def test_check_endpoint_coverage_method_override(monkeypatch):
+    """Endpoints in _ENDPOINT_METHOD_OVERRIDES use their explicit method names."""
+
+    class FakeProjects:
+        def remove_user(self, project_id, user_id): ...
+
+    monkeypatch.setattr(
+        "n8n._model_check._discover_resources", lambda: {"projects": FakeProjects}
+    )
+    spec = {"paths": {"/projects/{projectId}/users/{userId}": {"delete": {}}}}
+    uncovered, _ = check_endpoint_coverage(spec)
+    assert uncovered == []
+
+
+# ---------------------------------------------------------------------------
+# CoverageReport
+# ---------------------------------------------------------------------------
+
+
+def test_coverage_report_is_complete_when_empty():
+    assert CoverageReport().is_complete is True
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"missing_models": ["Widget"]},
+        {"missing_required_fields": ["Widget.name"]},
+        {"uncovered_endpoints": ["GET /widgets"]},
+    ],
+)
+def test_coverage_report_not_complete(kwargs):
+    assert CoverageReport(**kwargs).is_complete is False
+
+
+def test_coverage_report_optional_fields_do_not_affect_completeness():
+    r = CoverageReport(missing_optional_fields=["Widget.color"])
+    assert r.is_complete is True
+
+
+def test_coverage_report_summary_complete():
+    s = CoverageReport().summary()
+    assert "complete" in s
+
+
+def test_coverage_report_summary_incomplete_lists_issues():
+    r = CoverageReport(
+        missing_models=["Widget"],
+        missing_required_fields=["Widget.name"],
+        uncovered_endpoints=["GET /widgets"],
+    )
+    s = r.summary()
+    assert "Widget" in s
+    assert "Widget.name" in s
+    assert "GET /widgets" in s
+    assert "incomplete" in s
+
+
+def test_coverage_report_summary_shows_skipped():
+    r = CoverageReport(skipped_endpoints=["GET /complex/{a}/{b}"])
+    s = r.summary()
+    assert "GET /complex/{a}/{b}" in s
+
+
+def test_coverage_report_summary_shows_optional_fields():
+    r = CoverageReport(missing_optional_fields=["Widget.color"])
+    s = r.summary()
+    assert "Widget.color" in s
+    assert "informational" in s
+
+
+# ---------------------------------------------------------------------------
+# check_coverage — integration against bundled spec
+# ---------------------------------------------------------------------------
+
+
+def test_bundled_spec_coverage_is_complete():
+    """The bundled openapi.yml should be fully covered by the SDK."""
+    from n8n._compat import _load_bundled_spec
+
+    spec = _load_bundled_spec()
+    report = check_coverage(spec)
+    assert report.is_complete, report.summary()
+
+
+# ---------------------------------------------------------------------------
+# __main__.main() — --coverage flag
+# ---------------------------------------------------------------------------
+
+
+def test_main_coverage_bundled_spec_passes(capsys):
+    sys.argv = ["n8n", "--coverage"]
+    result = main()
+    assert result == 0
+    assert "complete" in capsys.readouterr().out
+
+
+def test_main_coverage_with_incomplete_spec(tmp_path, capsys):
+    """A spec that introduces an unknown schema returns exit code 1."""
+    spec = {
+        "info": {"version": "1.0"},
+        "paths": {},
+        "components": {
+            "schemas": {"phantomModel": {"properties": {"x": {"type": "string"}}}}
+        },
+    }
+    f = tmp_path / "spec.json"
+    f.write_text(json.dumps(spec))
+    sys.argv = ["n8n", "--coverage", "--file", str(f)]
+    result = main()
+    assert result == 1
+    out = capsys.readouterr().out
+    assert "phantomModel" in out
+
+
+def test_main_coverage_file_flag(tmp_path, capsys):
+    """--coverage --file <bundled> should also pass."""
+    path = _bundled_path()
+    sys.argv = ["n8n", "--coverage", "--file", path]
+    result = main()
+    assert result == 0

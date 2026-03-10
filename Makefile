@@ -23,7 +23,6 @@ restart:
 	make down
 	make up-background
 
-
 pyenv:
 	@if [ ! -d "$(HOME)/.pyenv/versions/$(VENV_NAME)" ]; then \
 		pyenv virtualenv $(PYTHON_VERSION) $(VENV_NAME); \
@@ -41,6 +40,7 @@ e2e:
 	@set -a && [ -f .env ] && . ./.env; set +a; $(PYTEST) tests/e2e/ -v -m e2e
 
 test-all:
+	make up-background
 	make test
 	make e2e
 

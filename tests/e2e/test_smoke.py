@@ -62,7 +62,7 @@ class TestVariablesCRUD:
             )
         except ForbiddenError as exc:
             if "license" in str(exc).lower():
-                pytest.skip(f"Variables not available on this license: {exc}")
+                pytest.skip("Variables not available on this license.")
             raise
 
         var = None
