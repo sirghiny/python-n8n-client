@@ -7,12 +7,10 @@ import json
 import pytest
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.exceptions import NotFoundError
 from n8n.models.credentials import Credential, CredentialUpdate
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 CRED_RESPONSE = {
     "id": "c1",
@@ -25,11 +23,6 @@ LIST_DATA = {
     "data": [{**CRED_RESPONSE, "shared": []}],
     "nextCursor": None,
 }
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
 
 
 class TestCredentialsList:

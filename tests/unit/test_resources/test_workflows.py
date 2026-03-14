@@ -12,7 +12,6 @@ from n8n.exceptions import NotFoundError
 from n8n.models.workflows import Workflow
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 WF_DATA = {
     "id": "wf1",
@@ -25,11 +24,6 @@ WF_DATA = {
     "updatedAt": "2024-01-01T00:00:00Z",
 }
 LIST_DATA = {"data": [WF_DATA], "nextCursor": None}
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
 
 
 class TestWorkflowsList:
@@ -46,7 +40,8 @@ class TestWorkflowsList:
             url=f"{BASE}/api/v1/workflows?active=true", json=LIST_DATA
         )
         page = await client.workflows.list(active=True)
-        assert page.data
+        assert len(page.data) == 1
+        assert page.data[0].id == "wf1"
 
 
 class TestWorkflowsGet:
@@ -155,8 +150,6 @@ class TestWorkflowsGetVersion:
 
 class TestWorkflowsTransfer:
     async def test_transfer(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
-        import json
-
         httpx_mock.add_response(
             url=f"{BASE}/api/v1/workflows/wf1/transfer", method="PUT", status_code=200
         )

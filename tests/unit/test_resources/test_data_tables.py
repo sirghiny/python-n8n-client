@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.models.data_tables import (
     ColumnType,
     CreateDataTableRequest,
@@ -20,7 +18,6 @@ from n8n.models.data_tables import (
 )
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 TABLE_DATA = {
     "id": "dt1",
@@ -38,11 +35,6 @@ ROW_DATA = {
     "updatedAt": "2024-01-01T00:00:00Z",
 }
 ROWS_LIST = {"data": [ROW_DATA], "nextCursor": None}
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
 
 
 async def test_list(client, httpx_mock: HTTPXMock):

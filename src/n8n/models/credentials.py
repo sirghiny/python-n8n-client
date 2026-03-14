@@ -35,8 +35,7 @@ class Credential(N8nModel):
     updated_at: str | None = None
 
 
-# Alias for create — same shape as Credential
-CredentialCreate = Credential
+CredentialCreate = Credential  # Alias for create — same shape as Credential
 
 
 class CredentialUpdate(N8nModel):

@@ -7,12 +7,10 @@ import json
 import pytest
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.exceptions import NotFoundError
 from n8n.models.executions import ExecutionStatus, StopManyRequest, StopManyStatus
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 EX_DATA = {
     "id": 1001,
@@ -26,11 +24,6 @@ EX_DATA = {
 LIST_DATA = {"data": [EX_DATA], "nextCursor": None}
 
 
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
-
-
 class TestExecutionsList:
     async def test_list(self, client, httpx_mock: HTTPXMock):
         httpx_mock.add_response(url=f"{BASE}/api/v1/executions", json=LIST_DATA)
@@ -42,7 +35,8 @@ class TestExecutionsList:
             url=f"{BASE}/api/v1/executions?status=error", json=LIST_DATA
         )
         page = await client.executions.list(status="error")
-        assert page.data
+        assert len(page.data) == 1
+        assert page.data[0].status == ExecutionStatus.success
 
 
 class TestExecutionsGet:

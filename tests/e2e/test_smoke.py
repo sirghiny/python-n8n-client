@@ -305,7 +305,7 @@ class TestProjectsAndUsersCRUD:
                 project_id = proj.id
             except ForbiddenError as exc:
                 if "license" in str(exc).lower() or "quota" in str(exc).lower():
-                    pytest.skip("Projects API restricted or quota exceeded.")
+                    pytest.skip("Projects not available on this license.")
                 raise
 
             # 2. Create a user (invitation)

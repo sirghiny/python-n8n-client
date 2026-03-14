@@ -12,8 +12,6 @@ API_KEY = "test-api-key"
 @pytest.fixture
 def client(httpx_mock: HTTPXMock) -> AsyncN8nClient:
     """AsyncN8nClient backed by pytest-httpx mock transport."""
-
-    transport = httpx_mock  # noqa: F841  — registered via fixture
     return AsyncN8nClient(base_url=BASE_URL, api_key=API_KEY)
 
 

@@ -5,20 +5,13 @@ from __future__ import annotations
 import pytest
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.exceptions import NotFoundError
 from n8n.models.variables import VariableCreate
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 VAR_DATA = {"id": "v1", "key": "SMTP_HOST", "value": "mail.example.com", "type": None}
 LIST_DATA = {"data": [VAR_DATA], "nextCursor": None}
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
 
 
 async def test_list(client, httpx_mock: HTTPXMock):

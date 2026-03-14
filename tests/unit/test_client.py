@@ -70,17 +70,11 @@ class TestAsyncN8nClientContextManager:
         async with client as ctx:
             assert ctx is client
 
-    async def test_async_context_manager_calls_aclose(self, monkeypatch):
-        closed: list[bool] = []
-
-        async def mock_aclose() -> None:
-            closed.append(True)
-
+    async def test_async_context_manager_closes_connection(self):
         client = AsyncN8nClient(base_url=BASE, api_key=KEY)
-        monkeypatch.setattr(client._http, "aclose", mock_aclose)
         async with client:
             pass
-        assert closed == [True]
+        assert client._http._client.is_closed
 
 
 # ---------------------------------------------------------------------------

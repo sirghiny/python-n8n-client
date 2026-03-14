@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+import json
+
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.models.source_control import PullRequest
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 IMPORT_RESULT = {
     "variables": {"SMTP_HOST": [], "DB_URL": []},
@@ -19,11 +18,6 @@ IMPORT_RESULT = {
 }
 
 
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
-
-
 async def test_pull(client, httpx_mock: HTTPXMock):
     httpx_mock.add_response(
         url=f"{BASE}/api/v1/source-control/pull",
@@ -31,12 +25,12 @@ async def test_pull(client, httpx_mock: HTTPXMock):
         json=IMPORT_RESULT,
     )
     result = await client.source_control.pull(PullRequest(force=False))
-    assert result.variables is not None
+    assert result.variables["SMTP_HOST"] == []
+    assert len(result.workflows) == 1
+    assert result.workflows[0]["name"] == "My Workflow"
 
 
 async def test_pull_with_force(client, httpx_mock: HTTPXMock):
-    import json
-
     httpx_mock.add_response(
         url=f"{BASE}/api/v1/source-control/pull",
         method="POST",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from pytest_httpx import HTTPXMock
 
@@ -10,13 +12,6 @@ from n8n.exceptions import NotFoundError
 from n8n.models.tags import Tag
 
 BASE = "https://n8n.test"
-KEY = "test-key"
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
-
 
 TAG_DATA = {
     "id": "t1",
@@ -40,7 +35,8 @@ class TestTagsList:
     async def test_list_with_limit(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         httpx_mock.add_response(url=f"{BASE}/api/v1/tags?limit=5", json=LIST_DATA)
         page = await client.tags.list(limit=5)
-        assert page.data
+        assert len(page.data) == 1
+        assert page.data[0].name == "production"
 
 
 class TestTagsGet:
@@ -68,8 +64,6 @@ class TestTagsCreate:
         tag = await client.tags.create(Tag(name="production"))
         assert tag.id == "t1"
         req = httpx_mock.get_request()
-        import json
-
         body = json.loads(req.content)
         assert body["name"] == "production"
 

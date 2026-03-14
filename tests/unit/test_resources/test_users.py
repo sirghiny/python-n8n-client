@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from pytest_httpx import HTTPXMock
 
-from n8n.client import AsyncN8nClient
 from n8n.models.users import UserCreate
 
 BASE = "https://n8n.test"
-KEY = "test-key"
 
 USER_DATA = {
     "id": "u1",
@@ -22,11 +19,6 @@ USER_DATA = {
     "role": "global:member",
 }
 LIST_DATA = {"data": [USER_DATA], "nextCursor": None}
-
-
-@pytest.fixture
-def client() -> AsyncN8nClient:
-    return AsyncN8nClient(base_url=BASE, api_key=KEY)
 
 
 async def test_list(client, httpx_mock: HTTPXMock):
