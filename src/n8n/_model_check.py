@@ -299,11 +299,7 @@ class CoverageReport:
     @property
     def is_complete(self) -> bool:
         """True if there are no missing models, required fields, or uncovered endpoints."""
-        return not (
-            self.missing_models
-            or self.missing_required_fields
-            or self.uncovered_endpoints
-        )
+        return not (self.missing_models or self.missing_required_fields or self.uncovered_endpoints)
 
     def summary(self) -> str:
         """Return a human-readable summary of the coverage report."""
@@ -321,9 +317,7 @@ class CoverageReport:
             lines.append("")
 
         if self.missing_required_fields:
-            lines.append(
-                f"Missing required fields ({len(self.missing_required_fields)}):"
-            )
+            lines.append(f"Missing required fields ({len(self.missing_required_fields)}):")
             for f in self.missing_required_fields:
                 lines.append(f"  - {f}")
             lines.append("")
@@ -351,17 +345,13 @@ class CoverageReport:
             lines.append("")
 
         if self.is_complete:
-            lines.append(
-                "Result: SDK appears complete — all schemas and endpoints are covered."
-            )
+            lines.append("Result: SDK appears complete — all schemas and endpoints are covered.")
         else:
             parts: list[str] = []
             if self.missing_models:
                 parts.append(f"{len(self.missing_models)} missing model(s)")
             if self.missing_required_fields:
-                parts.append(
-                    f"{len(self.missing_required_fields)} missing required field(s)"
-                )
+                parts.append(f"{len(self.missing_required_fields)} missing required field(s)")
             if self.uncovered_endpoints:
                 parts.append(f"{len(self.uncovered_endpoints)} uncovered endpoint(s)")
             lines.append(f"Result: SDK may be incomplete — {', '.join(parts)}.")
@@ -454,9 +444,7 @@ def check_endpoint_coverage(spec: dict[str, Any]) -> tuple[list[str], list[str]]
             label = f"{m_upper} {path}"
             override = _ENDPOINT_METHOD_OVERRIDES.get((m_upper, path))
             candidates = (
-                override
-                if override is not None
-                else _candidate_methods(http_method, remaining)
+                override if override is not None else _candidate_methods(http_method, remaining)
             )
 
             if candidates is None:
@@ -465,9 +453,7 @@ def check_endpoint_coverage(spec: dict[str, Any]) -> tuple[list[str], list[str]]
 
             known_methods = resource_methods.get(attr_name, set())
             if not any(c in known_methods for c in candidates):
-                uncovered.append(
-                    f"{label}  (tried: {', '.join(repr(c) for c in candidates)})"
-                )
+                uncovered.append(f"{label}  (tried: {', '.join(repr(c) for c in candidates)})")
 
     return sorted(uncovered), sorted(skipped)
 

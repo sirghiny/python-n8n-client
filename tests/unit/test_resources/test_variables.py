@@ -21,27 +21,17 @@ async def test_list(client, httpx_mock: HTTPXMock):
 
 
 async def test_create(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/variables", method="POST", status_code=201
-    )
-    await client.variables.create(
-        VariableCreate(key="SMTP_HOST", value="mail.example.com")
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/variables", method="POST", status_code=201)
+    await client.variables.create(VariableCreate(key="SMTP_HOST", value="mail.example.com"))
 
 
 async def test_update(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/variables/v1", method="PUT", status_code=204
-    )
-    await client.variables.update(
-        "v1", VariableCreate(key="SMTP_HOST", value="new.host")
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/variables/v1", method="PUT", status_code=204)
+    await client.variables.update("v1", VariableCreate(key="SMTP_HOST", value="new.host"))
 
 
 async def test_delete(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/variables/v1", method="DELETE", status_code=204
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/variables/v1", method="DELETE", status_code=204)
     await client.variables.delete("v1")
 
 

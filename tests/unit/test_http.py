@@ -80,9 +80,7 @@ async def test_api_key_header_sent(http: HttpClient, httpx_mock: HTTPXMock):
 
 
 @pytest.mark.asyncio
-async def test_unknown_status_code_raises_base_error(
-    http: HttpClient, httpx_mock: HTTPXMock
-):
+async def test_unknown_status_code_raises_base_error(http: HttpClient, httpx_mock: HTTPXMock):
     """Unmapped status codes (e.g. 422) raise the base N8nError."""
     httpx_mock.add_response(
         url=f"{BASE_URL}/api/v1/tags",

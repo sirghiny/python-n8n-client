@@ -23,9 +23,7 @@ LIST_DATA = {"data": [TAG_DATA], "nextCursor": None}
 
 
 class TestTagsList:
-    async def test_list_returns_paginated(
-        self, client: AsyncN8nClient, httpx_mock: HTTPXMock
-    ):
+    async def test_list_returns_paginated(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         httpx_mock.add_response(url=f"{BASE}/api/v1/tags", json=LIST_DATA)
         page = await client.tags.list()
         assert len(page.data) == 1
@@ -71,15 +69,11 @@ class TestTagsCreate:
 class TestTagsUpdate:
     async def test_update_tag(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         updated = {**TAG_DATA, "name": "staging"}
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/tags/t1", method="PUT", json=updated
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/tags/t1", method="PUT", json=updated)
         tag = await client.tags.update("t1", Tag(name="staging"))
         assert tag.name == "staging"
 
-    async def test_update_not_found(
-        self, client: AsyncN8nClient, httpx_mock: HTTPXMock
-    ):
+    async def test_update_not_found(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         httpx_mock.add_response(
             url=f"{BASE}/api/v1/tags/missing",
             method="PUT",
@@ -92,15 +86,11 @@ class TestTagsUpdate:
 
 class TestTagsDelete:
     async def test_delete_tag(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/tags/t1", method="DELETE", json=TAG_DATA
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/tags/t1", method="DELETE", json=TAG_DATA)
         tag = await client.tags.delete("t1")
         assert tag.id == "t1"
 
-    async def test_delete_not_found(
-        self, client: AsyncN8nClient, httpx_mock: HTTPXMock
-    ):
+    async def test_delete_not_found(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         httpx_mock.add_response(
             url=f"{BASE}/api/v1/tags/missing",
             method="DELETE",
@@ -112,9 +102,7 @@ class TestTagsDelete:
 
 
 class TestTagsListAll:
-    async def test_list_all_multi_page(
-        self, client: AsyncN8nClient, httpx_mock: HTTPXMock
-    ):
+    async def test_list_all_multi_page(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         page1 = {"data": [{"id": "t1", "name": "tag1"}], "nextCursor": "p2"}
         page2 = {"data": [{"id": "t2", "name": "tag2"}], "nextCursor": None}
         httpx_mock.add_response(url=f"{BASE}/api/v1/tags", json=page1)

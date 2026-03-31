@@ -78,9 +78,7 @@ class ExecutionsResource(BaseResource):
         resp = await self._http.request("GET", f"/executions/{id}/tags")
         return [Tag.model_validate(t) for t in resp.json()]
 
-    async def update_tags(
-        self, id: int, tag_ids: builtins.list[str]
-    ) -> builtins.list[Tag]:
+    async def update_tags(self, id: int, tag_ids: builtins.list[str]) -> builtins.list[Tag]:
         """Replace tags on an execution."""
         body = [{"id": tid} for tid in tag_ids]
         resp = await self._http.request("PUT", f"/executions/{id}/tags", json=body)

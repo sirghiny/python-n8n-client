@@ -46,9 +46,7 @@ class HttpClient:
         json: dict[str, Any] | list[Any] | None = None,
     ) -> httpx.Response:
         # Strip None query params
-        clean_params = (
-            {k: v for k, v in params.items() if v is not None} if params else None
-        )
+        clean_params = {k: v for k, v in params.items() if v is not None} if params else None
         try:
             response = await self._client.request(
                 method,

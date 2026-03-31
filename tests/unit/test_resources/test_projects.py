@@ -39,16 +39,12 @@ async def test_create(client, httpx_mock: HTTPXMock):
 
 
 async def test_update(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/projects/p1", method="PUT", status_code=204
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/projects/p1", method="PUT", status_code=204)
     await client.projects.update("p1", Project(name="Updated"))
 
 
 async def test_delete(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/projects/p1", method="DELETE", status_code=204
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/projects/p1", method="DELETE", status_code=204)
     await client.projects.delete("p1")
 
 
@@ -59,9 +55,7 @@ async def test_list_users(client, httpx_mock: HTTPXMock):
 
 
 async def test_add_users(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/projects/p1/users", method="POST", status_code=200
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/projects/p1/users", method="POST", status_code=200)
     await client.projects.add_users(
         "p1", [ProjectUserRelation(user_id="u1", role="project:member")]
     )

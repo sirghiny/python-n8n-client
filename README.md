@@ -1,5 +1,10 @@
 # python-n8n
 
+[![CI](https://github.com/sirghiny/python-n8n/actions/workflows/ci.yml/badge.svg)](https://github.com/sirghiny/python-n8n/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/python-n8n)](https://pypi.org/project/python-n8n/)
+[![Python versions](https://img.shields.io/pypi/pyversions/python-n8n)](https://pypi.org/project/python-n8n/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 A lightweight, fully-typed Python SDK for the [n8n REST API](https://docs.n8n.io/api/) (v1.1.1).
 
 - **Two runtime dependencies** — `httpx` + `pydantic`, nothing else.
@@ -20,7 +25,7 @@ pip install python-n8n
 Or install from source:
 
 ```bash
-git clone https://github.com/yourorg/python-n8n.git
+git clone https://github.com/sirghiny/python-n8n.git
 cd python-n8n
 pip install -e ".[dev]"
 ```
@@ -236,6 +241,10 @@ wf.model_dump(by_alias=True, exclude_unset=True)
 All models use `extra="allow"`, so new fields added by future n8n versions won't break your code — they'll be accessible via `model.model_extra`.
 
 Date-time fields are kept as `str` (ISO 8601). Use `datetime.fromisoformat()` if you need `datetime` objects.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and contribution guidelines.
 
 ## Development
 

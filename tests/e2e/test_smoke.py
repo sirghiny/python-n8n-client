@@ -48,9 +48,7 @@ class TestTagsCRUD:
             assert fetched.name == "e2e-smoke-tag"
 
             # Update
-            updated = await live_client.tags.update(
-                tag_id, Tag(name="e2e-smoke-tag-updated")
-            )
+            updated = await live_client.tags.update(tag_id, Tag(name="e2e-smoke-tag-updated"))
             assert updated.name == "e2e-smoke-tag-updated"
 
         finally:
@@ -65,9 +63,7 @@ class TestVariablesCRUD:
         key = "E2E_SMOKE_VAR"
 
         try:
-            await live_client.variables.create(
-                VariableCreate(key=key, value="smoke-value")
-            )
+            await live_client.variables.create(VariableCreate(key=key, value="smoke-value"))
         except ForbiddenError as exc:
             if "license" in str(exc).lower():
                 pytest.skip("Variables not available on this license.")
@@ -87,9 +83,7 @@ class TestVariablesCRUD:
 
 @pytest.mark.e2e
 class TestWorkflowsCRUD:
-    async def test_create_list_get_activate_deactivate_delete(
-        self, live_client: AsyncN8nClient
-    ):
+    async def test_create_list_get_activate_deactivate_delete(self, live_client: AsyncN8nClient):
         wf = await live_client.workflows.create(
             Workflow(
                 name="E2E Smoke Test Workflow",
@@ -195,9 +189,7 @@ class TestWorkflowExecution:
                     break
 
             assert execution is not None, "No execution completed within 15 s"
-            assert (
-                execution.status == "success"
-            ), f"Unexpected status: {execution.status}"
+            assert execution.status == "success", f"Unexpected status: {execution.status}"
 
             # Fetch full details including node output data
             details = await live_client.executions.get(execution.id, include_data=True)
@@ -247,9 +239,7 @@ class TestDataTablesCRUD:
 
             # 3. List rows with filter
             filter_str = '{"type":"and","filters":[{"columnName":"is_active","condition":"eq","value":true}]}'  # noqa: E501
-            active_rows = await live_client.data_tables.list_rows(
-                table_id, filter=filter_str
-            )
+            active_rows = await live_client.data_tables.list_rows(table_id, filter=filter_str)
             assert len(active_rows.data) == 1
             assert active_rows.data[0].fields["email"] == "alice@example.com"
 
@@ -298,9 +288,7 @@ class TestProjectsAndUsersCRUD:
                 # Projects API returns 201 No Content, so we must list to confirm
                 await live_client.projects.create(Project(name="E2E Smoke Project"))
                 projects = await live_client.projects.list(limit=10)
-                proj = next(
-                    (p for p in projects.data if p.name == "E2E Smoke Project"), None
-                )
+                proj = next((p for p in projects.data if p.name == "E2E Smoke Project"), None)
                 assert proj is not None
                 project_id = proj.id
             except ForbiddenError as exc:
@@ -352,9 +340,7 @@ class TestAudit:
 
 @pytest.mark.e2e
 class TestExecutionsAdvanced:
-    async def test_execution_retry(
-        self, live_client: AsyncN8nClient, e2e_base_url: str
-    ):
+    async def test_execution_retry(self, live_client: AsyncN8nClient, e2e_base_url: str):
         # 1. Create a workflow that immediately fails
         webhook_path = f"e2e-adv-{uuid.uuid4().hex[:8]}"
         wf_model = (

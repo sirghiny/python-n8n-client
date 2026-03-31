@@ -140,9 +140,7 @@ class DataTablesResource(BaseResource):
     def list_rows_all(self, id: str, **params: object) -> AsyncPaginator[DataTableRow]:
         """Auto-paginating iterator over all rows in a data table."""
 
-        async def _fetch(
-            cursor: str | None = None, **kw: object
-        ) -> PaginatedList[DataTableRow]:
+        async def _fetch(cursor: str | None = None, **kw: object) -> PaginatedList[DataTableRow]:
             return await self.list_rows(
                 id,
                 cursor=cursor,
