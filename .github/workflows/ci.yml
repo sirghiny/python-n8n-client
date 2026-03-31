@@ -1,17 +1,13 @@
 name: CI
-
 on:
   push:
     branches: [main]
   pull_request:
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   lint:
     name: Lint
@@ -24,7 +20,6 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src/ tests/
       - run: ruff format --check src/ tests/
-
   typecheck:
     name: Type Check
     runs-on: ubuntu-latest
@@ -35,13 +30,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: mypy src/
-
   test:
     name: Unit Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -49,7 +43,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: pytest tests/ --ignore=tests/e2e -v
-
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest
@@ -99,32 +92,69 @@ jobs:
               -c /tmp/n8n-cookies)
             HTTP_CODE=$(echo "$RESP" | tail -1)
             BODY=$(echo "$RESP" | sed '$d')
+            echo "Owner setup attempt $i — HTTP $HTTP_CODE"
             if echo "$BODY" | python3 -c "import sys,json; json.load(sys.stdin)" 2>/dev/null; then
-              echo "Owner setup succeeded (HTTP $HTTP_CODE)"
+              echo "Owner account created"
               break
             fi
-            echo "Attempt $i: n8n not ready yet (HTTP $HTTP_CODE), retrying..."
             sleep 2
           done
 
           # Generate API key using the session
-          API_KEY=$(curl -s -X POST http://localhost:5678/rest/api-keys \
+          EXPIRES_AT=$(python3 -c "import time; print(int((time.time() + 365*86400) * 1000))")
+          SCOPES=$(python3 -c "
+          import json
+          scopes = [
+              'credential:create', 'credential:delete', 'credential:list',
+              'credential:move', 'credential:update',
+              'dataTable:create', 'dataTable:delete', 'dataTable:list',
+              'dataTable:read', 'dataTable:update',
+              'dataTableRow:create', 'dataTableRow:read', 'dataTableRow:update',
+              'dataTableRow:delete', 'dataTableRow:upsert',
+              'execution:delete', 'execution:read', 'execution:retry',
+              'execution:stop', 'execution:list',
+              'executionTags:update', 'executionTags:list',
+              'project:create', 'project:delete', 'project:list', 'project:update',
+              'securityAudit:generate', 'sourceControl:pull',
+              'tag:create', 'tag:delete', 'tag:list', 'tag:read', 'tag:update',
+              'user:changeRole', 'user:create', 'user:delete', 'user:enforceMfa',
+              'user:list', 'user:read',
+              'variable:create', 'variable:delete', 'variable:list', 'variable:update',
+              'workflow:create', 'workflow:delete', 'workflow:list', 'workflow:move',
+              'workflow:read', 'workflow:update', 'workflow:activate',
+              'workflow:deactivate',
+              'workflowTags:update', 'workflowTags:list',
+          ]
+          print(json.dumps({'label': 'ci', 'expiresAt': $EXPIRES_AT, 'scopes': scopes}))
+          ")
+
+          APIKEY_RESP=$(curl -s -w '\n%{http_code}' -X POST http://localhost:5678/rest/api-keys \
             -b /tmp/n8n-cookies \
             -H 'Content-Type: application/json' \
-            | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('data',{}).get('apiKey','') or d.get('apiKey',''))")
+            -d "$SCOPES")
+          APIKEY_HTTP=$(echo "$APIKEY_RESP" | tail -1)
+          APIKEY_BODY=$(echo "$APIKEY_RESP" | sed '$d')
+          echo "API key creation — HTTP $APIKEY_HTTP"
+
+          API_KEY=$(echo "$APIKEY_BODY" | python3 -c "
+          import sys, json
+          d = json.load(sys.stdin).get('data', {})
+          print(d.get('rawApiKey', '') or d.get('apiKey', ''))
+          " 2>/dev/null || true)
 
           if [ -z "$API_KEY" ]; then
-            echo "::warning::Failed to provision n8n API key — e2e tests will be skipped"
-          else
-            echo "N8N_API_KEY=$API_KEY" >> "$GITHUB_ENV"
+            echo "::error::Failed to provision n8n API key"
+            echo "$APIKEY_BODY"
+            exit 1
           fi
+          echo "::add-mask::$API_KEY"
+          echo "N8N_API_KEY=$API_KEY" >> "$GITHUB_ENV"
           echo "N8N_BASE_URL=http://localhost:5678" >> "$GITHUB_ENV"
       - name: Run e2e tests
         run: pytest tests/e2e/ -v -m e2e
       - name: Show n8n logs on failure
         if: failure()
         run: docker compose logs
-
   check-compat:
     name: API Compatibility
     runs-on: ubuntu-latest
@@ -138,7 +168,6 @@ jobs:
         run: python -m n8n --coverage
       - name: Check API drift
         run: python -m n8n
-
   security-audit:
     name: Security Audit
     runs-on: ubuntu-latest

@@ -56,6 +56,12 @@ format-check:
 typecheck:
 	$(MYPY) src/
 
+pre-commit:
+	( \
+       source $(VENV_PREFIX)/activate; \
+	   pre-commit run --all-files; \
+    )
+
 install:
 	$(PIP) install -e ".[dev]"
 

@@ -167,10 +167,10 @@ class TestWorkflowExecution:
             activated = await live_client.workflows.activate(wf_id)
             assert activated.active is True
 
-            # Trigger the webhook — n8n v1.x prefixes the path with {workflowId}/trigger/
+            # Trigger the webhook
             async with httpx.AsyncClient() as http:
                 resp = await http.post(
-                    f"{e2e_base_url}/webhook/{wf_id}/trigger/{webhook_path}",
+                    f"{e2e_base_url}/webhook/{webhook_path}",
                     json={"hello": "e2e"},
                     timeout=5.0,
                 )
@@ -381,15 +381,21 @@ class TestExecutionsAdvanced:
             # Trigger the execution, it should throw an error instantly
             async with httpx.AsyncClient() as http:
                 resp = await http.post(
-                    f"{e2e_base_url}/webhook/{wf_id}/trigger/{webhook_path}",
+                    f"{e2e_base_url}/webhook/{webhook_path}",
                     json={"hello": "advanced"},
-                    timeout=5.0,
+                    timeout=10.0,
                 )
             assert resp.status_code >= 400
 
-            # 2. Find failed execution
-            page = await live_client.executions.list(workflow_id=wf_id, limit=5)
-            failed = [ex for ex in page.data if ex.status == "error"]
+            # 2. Find failed execution (poll briefly — n8n may need a moment to persist)
+            deadline = asyncio.get_event_loop().time() + 10
+            failed = []
+            while asyncio.get_event_loop().time() < deadline:
+                page = await live_client.executions.list(workflow_id=wf_id, limit=5)
+                failed = [ex for ex in page.data if ex.status == "error"]
+                if failed:
+                    break
+                await asyncio.sleep(0.5)
             assert len(failed) > 0, "No failed execution found"
             execution_id = failed[0].id
 

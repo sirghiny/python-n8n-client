@@ -18,6 +18,10 @@ repos:
         files: ^src/requirements/.*\.txt$
       - id: trailing-whitespace
         exclude: frontend/src/api
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
+    hooks:
+      - id: yamlfmt
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: v0.11.0
     hooks:

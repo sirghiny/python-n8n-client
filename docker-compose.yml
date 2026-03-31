@@ -8,7 +8,6 @@ services:
       - .env
     volumes:
       - ./.data/n8n-data:/home/node/.n8n
-
 volumes:
   n8n_data:
     external: false

@@ -1,6 +1,6 @@
 # python-n8n
 
-[![CI](https://github.com/sirghiny/python-n8n/actions/workflows/ci.yml/badge.svg)](https://github.com/sirghiny/python-n8n/actions/workflows/ci.yml)
+[![CI](https://github.com/sirghiny/n8n-python-client/actions/workflows/ci.yml/badge.svg)](https://github.com/sirghiny/n8n-python-client/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/python-n8n)](https://pypi.org/project/python-n8n/)
 [![Python versions](https://img.shields.io/pypi/pyversions/python-n8n)](https://pypi.org/project/python-n8n/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
@@ -25,8 +25,8 @@ pip install python-n8n
 Or install from source:
 
 ```bash
-git clone https://github.com/sirghiny/python-n8n.git
-cd python-n8n
+git clone https://github.com/sirghiny/n8n-python-client.git
+cd n8n-client
 pip install -e ".[dev]"
 ```
 
