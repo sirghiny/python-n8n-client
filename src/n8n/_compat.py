@@ -105,9 +105,7 @@ def _diff_component_schemas(
         for prop in sorted(set(b_props) & set(r_props)):
             b, r = b_props[prop], r_props[prop]
             if b["type"] != r["type"] and r["type"]:
-                diffs.append(
-                    f"~ {prefix}.{prop}  (type: {b['type']!r} → {r['type']!r})"
-                )
+                diffs.append(f"~ {prefix}.{prop}  (type: {b['type']!r} → {r['type']!r})")
             if not b["required"] and r["required"]:
                 diffs.append(f"~ {prefix}.{prop}  (became required)")
             elif b["required"] and not r["required"]:
@@ -173,9 +171,7 @@ def _diff_operation_params(
             elif b["required"] and not r["required"]:
                 diffs.append(f"~ {label} ?{name}  (became optional)")
             if b["type"] != r["type"] and r["type"]:
-                diffs.append(
-                    f"~ {label} ?{name}  (type: {b['type']!r} → {r['type']!r})"
-                )
+                diffs.append(f"~ {label} ?{name}  (type: {b['type']!r} → {r['type']!r})")
 
     return diffs
 
@@ -264,12 +260,8 @@ def check_compatibility(
     bundled_keys = set(bundled_eps)
     remote_keys = set(remote_eps)
 
-    added = sorted(
-        f"{m} {p}" for p in remote_keys - bundled_keys for m in remote_eps[p]
-    )
-    removed = sorted(
-        f"{m} {p}" for p in bundled_keys - remote_keys for m in bundled_eps[p]
-    )
+    added = sorted(f"{m} {p}" for p in remote_keys - bundled_keys for m in remote_eps[p])
+    removed = sorted(f"{m} {p}" for p in bundled_keys - remote_keys for m in bundled_eps[p])
     changed = sorted(
         f"{'/'.join(sorted(remote_eps[p]))} {p}"
         for p in bundled_keys & remote_keys

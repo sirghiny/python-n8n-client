@@ -153,9 +153,7 @@ class TestExecutionModel:
             assert ex.status == status
 
     def test_snake_case_accepted(self):
-        ex = Execution.model_validate(
-            {"workflow_id": 5, "started_at": "2024-01-01T00:00:00Z"}
-        )
+        ex = Execution.model_validate({"workflow_id": 5, "started_at": "2024-01-01T00:00:00Z"})
         assert ex.workflow_id == 5
 
 

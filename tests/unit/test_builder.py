@@ -75,12 +75,8 @@ class TestBuildBasic:
             .connect("B", "C")
         )
         wf = b.build()
-        assert wf.connections["A"]["main"][0] == [
-            {"node": "B", "type": "main", "index": 0}
-        ]
-        assert wf.connections["B"]["main"][0] == [
-            {"node": "C", "type": "main", "index": 0}
-        ]
+        assert wf.connections["A"]["main"][0] == [{"node": "B", "type": "main", "index": 0}]
+        assert wf.connections["B"]["main"][0] == [{"node": "C", "type": "main", "index": 0}]
 
     def test_fan_out(self):
         b = (
@@ -229,11 +225,7 @@ class TestSettings:
 
     def test_settings_merge(self):
         """Multiple settings() calls should merge, not replace."""
-        b = (
-            _add_webhook(_make_builder())
-            .settings(timezone="UTC")
-            .settings(execution_timeout=300)
-        )
+        b = _add_webhook(_make_builder()).settings(timezone="UTC").settings(execution_timeout=300)
         wf = b.build()
         assert wf.settings.timezone == "UTC"
         assert wf.settings.execution_timeout == 300

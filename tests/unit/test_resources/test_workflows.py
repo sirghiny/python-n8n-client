@@ -33,12 +33,8 @@ class TestWorkflowsList:
         assert len(page.data) == 1
         assert page.data[0].id == "wf1"
 
-    async def test_list_with_filter(
-        self, client: AsyncN8nClient, httpx_mock: HTTPXMock
-    ):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/workflows?active=true", json=LIST_DATA
-        )
+    async def test_list_with_filter(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
+        httpx_mock.add_response(url=f"{BASE}/api/v1/workflows?active=true", json=LIST_DATA)
         page = await client.workflows.list(active=True)
         assert len(page.data) == 1
         assert page.data[0].id == "wf1"
@@ -62,9 +58,7 @@ class TestWorkflowsGet:
 
 class TestWorkflowsCreate:
     async def test_create(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/workflows", method="POST", json=WF_DATA
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/workflows", method="POST", json=WF_DATA)
         wf = await client.workflows.create(Workflow(name="My Workflow"))
         assert wf.id == "wf1"
         req = httpx_mock.get_request()
@@ -75,18 +69,14 @@ class TestWorkflowsCreate:
 class TestWorkflowsUpdate:
     async def test_update(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
         updated = {**WF_DATA, "name": "Updated"}
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/workflows/wf1", method="PUT", json=updated
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/workflows/wf1", method="PUT", json=updated)
         wf = await client.workflows.update("wf1", Workflow(name="Updated"))
         assert wf.name == "Updated"
 
 
 class TestWorkflowsDelete:
     async def test_delete(self, client: AsyncN8nClient, httpx_mock: HTTPXMock):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/workflows/wf1", method="DELETE", json=WF_DATA
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/workflows/wf1", method="DELETE", json=WF_DATA)
         wf = await client.workflows.delete("wf1")
         assert wf.id == "wf1"
 
@@ -140,9 +130,7 @@ class TestWorkflowsGetVersion:
             "authors": "Alice",
             "createdAt": "2024-01-01T00:00:00Z",
         }
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/workflows/wf1/v1", json=version_data
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/workflows/wf1/v1", json=version_data)
         version = await client.workflows.get_version("wf1", "v1")
         assert version.version_id == "v1"
         assert version.workflow_id == "wf1"

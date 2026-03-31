@@ -46,9 +46,7 @@ class WorkflowsResource(BaseResource):
         )
         return Workflow.model_validate(resp.json())
 
-    async def get(
-        self, id: str, *, exclude_pinned_data: bool | None = None
-    ) -> Workflow:
+    async def get(self, id: str, *, exclude_pinned_data: bool | None = None) -> Workflow:
         """Get a workflow by ID."""
         params = {"excludePinnedData": exclude_pinned_data}
         resp = await self._http.request("GET", f"/workflows/{id}", params=params)
@@ -97,9 +95,7 @@ class WorkflowsResource(BaseResource):
         resp = await self._http.request("GET", f"/workflows/{id}/tags")
         return [Tag.model_validate(t) for t in resp.json()]
 
-    async def update_tags(
-        self, id: str, tag_ids: builtins.list[str]
-    ) -> builtins.list[Tag]:
+    async def update_tags(self, id: str, tag_ids: builtins.list[str]) -> builtins.list[Tag]:
         """Replace tags on a workflow."""
         body = [{"id": tid} for tid in tag_ids]
         resp = await self._http.request("PUT", f"/workflows/{id}/tags", json=body)

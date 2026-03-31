@@ -257,9 +257,7 @@ def test_check_compatibility_via_url_json(httpx_mock: HTTPXMock, tmp_path):
         url="https://n8n.example.com/openapi.json",
         json=remote,
     )
-    report = check_compatibility(
-        remote_spec_direct_url="https://n8n.example.com/openapi.json"
-    )
+    report = check_compatibility(remote_spec_direct_url="https://n8n.example.com/openapi.json")
     assert report.is_compatible is True
 
 
@@ -271,9 +269,7 @@ def test_check_compatibility_via_url_yaml_content_type(httpx_mock: HTTPXMock):
         content=yaml.dump(remote).encode(),
         headers={"content-type": "application/yaml"},
     )
-    report = check_compatibility(
-        remote_spec_direct_url="https://docs.n8n.io/api/v1/openapi.yml"
-    )
+    report = check_compatibility(remote_spec_direct_url="https://docs.n8n.io/api/v1/openapi.yml")
     assert report.is_compatible is True
 
 
@@ -291,9 +287,7 @@ def test_main_file_compatible(capsys):
 
 def test_main_file_incompatible(tmp_path, capsys):
     f = tmp_path / "spec.json"
-    f.write_text(
-        json.dumps({"info": {"version": "99.0.0"}, "paths": {"/foo": {"get": {}}}})
-    )
+    f.write_text(json.dumps({"info": {"version": "99.0.0"}, "paths": {"/foo": {"get": {}}}}))
     sys.argv = ["n8n.check_compat", "--file", str(f)]
     result = main()
     assert result == 1
@@ -337,9 +331,7 @@ def _make_spec(schemas: dict, paths: dict | None = None) -> dict:
 
 
 def test_diff_schemas_identical():
-    spec = _make_spec(
-        {"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}}
-    )
+    spec = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}})
     assert _diff_component_schemas(spec, spec) == []
 
 
@@ -361,11 +353,7 @@ def test_diff_schemas_new_property():
     schema = {"properties": {"name": {"type": "string"}}}
     b = _make_spec({"Tag": schema})
     r = _make_spec(
-        {
-            "Tag": {
-                "properties": {"name": {"type": "string"}, "color": {"type": "string"}}
-            }
-        }
+        {"Tag": {"properties": {"name": {"type": "string"}, "color": {"type": "string"}}}}
     )
     diffs = _diff_component_schemas(b, r)
     assert any("schema/Tag.color" in d and "new" in d for d in diffs)
@@ -373,11 +361,7 @@ def test_diff_schemas_new_property():
 
 def test_diff_schemas_removed_property():
     b = _make_spec(
-        {
-            "Tag": {
-                "properties": {"name": {"type": "string"}, "color": {"type": "string"}}
-            }
-        }
+        {"Tag": {"properties": {"name": {"type": "string"}, "color": {"type": "string"}}}}
     )
     r = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}}})
     diffs = _diff_component_schemas(b, r)
@@ -393,26 +377,20 @@ def test_diff_schemas_type_change():
 
 def test_diff_schemas_became_required():
     b = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}}})
-    r = _make_spec(
-        {"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}}
-    )
+    r = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}})
     diffs = _diff_component_schemas(b, r)
     assert any("schema/Tag.name" in d and "required" in d for d in diffs)
 
 
 def test_diff_schemas_became_optional():
-    b = _make_spec(
-        {"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}}
-    )
+    b = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}, "required": ["name"]}})
     r = _make_spec({"Tag": {"properties": {"name": {"type": "string"}}}})
     diffs = _diff_component_schemas(b, r)
     assert any("schema/Tag.name" in d and "optional" in d for d in diffs)
 
 
 def test_diff_schemas_ref_type():
-    b = _make_spec(
-        {"Wf": {"properties": {"tag": {"$ref": "#/components/schemas/Tag"}}}}
-    )
+    b = _make_spec({"Wf": {"properties": {"tag": {"$ref": "#/components/schemas/Tag"}}}})
     r = _make_spec({"Wf": {"properties": {"tag": {"type": "string"}}}})
     diffs = _diff_component_schemas(b, r)
     assert any("schema/Wf.tag" in d and "type:" in d for d in diffs)
@@ -431,9 +409,7 @@ def test_diff_params_identical():
     paths = {
         "/tags": {
             "get": {
-                "parameters": [
-                    {"name": "limit", "required": False, "schema": {"type": "integer"}}
-                ]
+                "parameters": [{"name": "limit", "required": False, "schema": {"type": "integer"}}]
             }
         }
     }
@@ -522,9 +498,7 @@ def test_diff_params_path_level_params():
     """Path-level parameters are inherited by all operations."""
     paths = {
         "/tags/{id}": {
-            "parameters": [
-                {"name": "id", "required": True, "schema": {"type": "string"}}
-            ],
+            "parameters": [{"name": "id", "required": True, "schema": {"type": "string"}}],
             "get": {"parameters": []},
         }
     }
@@ -542,9 +516,9 @@ def test_check_compatibility_schema_diff(tmp_path):
     """Adding a required property to a component schema is flagged."""
     remote = _bundled_spec()
     first_schema = next(iter(remote.get("components", {}).get("schemas", {})))
-    remote["components"]["schemas"][first_schema].setdefault("properties", {})[
-        "_e2e_new_field"
-    ] = {"type": "string"}
+    remote["components"]["schemas"][first_schema].setdefault("properties", {})["_e2e_new_field"] = {
+        "type": "string"
+    }
     f = tmp_path / "remote.json"
     f.write_text(json.dumps(remote))
 
@@ -650,9 +624,7 @@ def test_flatten_schema_props_allof_unknown_ref_skipped():
         ("delete", ["{id}", "rows"], "delete_rows"),
     ],
 )
-def test_candidate_methods_covers_common_patterns(
-    method, remaining, expected_in_result
-):
+def test_candidate_methods_covers_common_patterns(method, remaining, expected_in_result):
     candidates = _candidate_methods(method, remaining)
     assert candidates is not None
     assert expected_in_result in candidates
@@ -682,9 +654,7 @@ def test_check_schema_coverage_matching_model(monkeypatch):
         name: str
         widget_id: str | None = None
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_models", lambda: {"MyWidget": MyWidget}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {"MyWidget": MyWidget})
     spec = {
         "components": {
             "schemas": {
@@ -709,9 +679,7 @@ def test_check_schema_coverage_missing_required_field(monkeypatch):
     class Incomplete(N8nModel):
         widget_id: str | None = None  # 'name' is missing
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_models", lambda: {"MyWidget": Incomplete}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {"MyWidget": Incomplete})
     spec = {
         "components": {
             "schemas": {
@@ -732,9 +700,7 @@ def test_check_schema_coverage_missing_optional_field(monkeypatch):
     class Minimal(N8nModel):
         name: str
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_models", lambda: {"MyWidget": Minimal}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_models", lambda: {"MyWidget": Minimal})
     spec = {
         "components": {
             "schemas": {
@@ -756,11 +722,7 @@ def test_check_schema_coverage_missing_optional_field(monkeypatch):
 def test_check_schema_coverage_missing_model(monkeypatch):
     """A schema with no matching model class is reported as missing."""
     monkeypatch.setattr("n8n._model_check._discover_models", lambda: {})
-    spec = {
-        "components": {
-            "schemas": {"phantom": {"properties": {"x": {"type": "string"}}}}
-        }
-    }
+    spec = {"components": {"schemas": {"phantom": {"properties": {"x": {"type": "string"}}}}}}
     missing_models, _, _ = check_schema_coverage(spec)
     assert "phantom" in missing_models
 
@@ -768,9 +730,7 @@ def test_check_schema_coverage_missing_model(monkeypatch):
 def test_check_schema_coverage_skipped_schemas(monkeypatch):
     """Schemas in _SCHEMA_SKIP are never reported as missing."""
     monkeypatch.setattr("n8n._model_check._discover_models", lambda: {})
-    spec = {
-        "components": {"schemas": {"tagList": {}, "error": {}, "variable.create": {}}}
-    }
+    spec = {"components": {"schemas": {"tagList": {}, "error": {}, "variable.create": {}}}}
     missing_models, _, _ = check_schema_coverage(spec)
     assert missing_models == []
 
@@ -811,9 +771,7 @@ def test_check_endpoint_coverage_covered(monkeypatch):
         def list(self): ...
         def create(self): ...
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_resources", lambda: {"tags": FakeTags}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_resources", lambda: {"tags": FakeTags})
     spec = {"paths": {"/tags": {"get": {}, "post": {}}}}
     uncovered, _ = check_endpoint_coverage(spec)
     assert uncovered == []
@@ -825,9 +783,7 @@ def test_check_endpoint_coverage_missing_method(monkeypatch):
     class FakeTags:
         def list(self): ...  # 'create' is missing
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_resources", lambda: {"tags": FakeTags}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_resources", lambda: {"tags": FakeTags})
     spec = {"paths": {"/tags": {"post": {}}}}
     uncovered, _ = check_endpoint_coverage(spec)
     assert any("/tags" in ep for ep in uncovered)
@@ -863,9 +819,7 @@ def test_check_endpoint_coverage_method_override(monkeypatch):
     class FakeProjects:
         def remove_user(self, project_id, user_id): ...
 
-    monkeypatch.setattr(
-        "n8n._model_check._discover_resources", lambda: {"projects": FakeProjects}
-    )
+    monkeypatch.setattr("n8n._model_check._discover_resources", lambda: {"projects": FakeProjects})
     spec = {"paths": {"/projects/{projectId}/users/{userId}": {"delete": {}}}}
     uncovered, _ = check_endpoint_coverage(spec)
     assert uncovered == []
@@ -959,9 +913,7 @@ def test_main_coverage_with_incomplete_spec(tmp_path, capsys):
     spec = {
         "info": {"version": "1.0"},
         "paths": {},
-        "components": {
-            "schemas": {"phantomModel": {"properties": {"x": {"type": "string"}}}}
-        },
+        "components": {"schemas": {"phantomModel": {"properties": {"x": {"type": "string"}}}}},
     }
     f = tmp_path / "spec.json"
     f.write_text(json.dumps(spec))

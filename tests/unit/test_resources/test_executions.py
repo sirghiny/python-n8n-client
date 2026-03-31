@@ -31,9 +31,7 @@ class TestExecutionsList:
         assert page.data[0].id == 1001
 
     async def test_list_with_status_filter(self, client, httpx_mock: HTTPXMock):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/executions?status=error", json=LIST_DATA
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/executions?status=error", json=LIST_DATA)
         page = await client.executions.list(status="error")
         assert len(page.data) == 1
         assert page.data[0].status == ExecutionStatus.success
@@ -57,9 +55,7 @@ class TestExecutionsGet:
 
 class TestExecutionsDelete:
     async def test_delete(self, client, httpx_mock: HTTPXMock):
-        httpx_mock.add_response(
-            url=f"{BASE}/api/v1/executions/1001", method="DELETE", json=EX_DATA
-        )
+        httpx_mock.add_response(url=f"{BASE}/api/v1/executions/1001", method="DELETE", json=EX_DATA)
         ex = await client.executions.delete(1001)
         assert ex.id == 1001
 
@@ -100,9 +96,7 @@ class TestExecutionsStop:
         httpx_mock.add_response(
             url=f"{BASE}/api/v1/executions/stop", method="POST", json={"stopped": 3}
         )
-        result = await client.executions.stop_many(
-            StopManyRequest(status=[StopManyStatus.running])
-        )
+        result = await client.executions.stop_many(StopManyRequest(status=[StopManyStatus.running]))
         assert result["stopped"] == 3
 
 

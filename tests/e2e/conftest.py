@@ -34,8 +34,6 @@ def e2e_api_key() -> str:
 
 
 @pytest.fixture
-async def live_client(
-    e2e_base_url: str, e2e_api_key: str
-) -> AsyncIterator[AsyncN8nClient]:
+async def live_client(e2e_base_url: str, e2e_api_key: str) -> AsyncIterator[AsyncN8nClient]:
     async with AsyncN8nClient(base_url=e2e_base_url, api_key=e2e_api_key) as client:
         yield client

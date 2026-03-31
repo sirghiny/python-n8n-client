@@ -147,9 +147,7 @@ class WorkflowBuilder:
         connected_sources = {s for s, _, _ in self._edges}
         connected_targets = {t for _, t, _ in self._edges}
         for name, node in self._nodes.items():
-            is_trigger = (
-                "trigger" in node.type.lower() or "webhook" in node.type.lower()
-            )
+            is_trigger = "trigger" in node.type.lower() or "webhook" in node.type.lower()
             has_connection = name in connected_sources or name in connected_targets
             if not has_connection and not is_trigger:
                 warnings.warn(
@@ -162,14 +160,10 @@ class WorkflowBuilder:
         connections: dict[str, Any] = {}
         for source, target, output_idx in self._edges:
             source_entry = connections.setdefault(source, {})
-            source_outputs: list[list[dict[str, Any]]] = source_entry.setdefault(
-                "main", []
-            )
+            source_outputs: list[list[dict[str, Any]]] = source_entry.setdefault("main", [])
             while len(source_outputs) <= output_idx:
                 source_outputs.append([])
-            source_outputs[output_idx].append(
-                {"node": target, "type": "main", "index": 0}
-            )
+            source_outputs[output_idx].append({"node": target, "type": "main", "index": 0})
         return connections
 
     def _auto_position(self) -> None:

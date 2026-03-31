@@ -50,6 +50,9 @@ lint:
 format:
 	$(RUFF) format src/ tests/
 
+format-check:
+	$(RUFF) format --check src/ tests/
+
 typecheck:
 	$(MYPY) src/
 

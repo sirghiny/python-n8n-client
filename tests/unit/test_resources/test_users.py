@@ -40,16 +40,12 @@ async def test_get(client, httpx_mock: HTTPXMock):
 
 
 async def test_delete(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/users/u1", method="DELETE", status_code=200
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/users/u1", method="DELETE", status_code=200)
     await client.users.delete("u1")
 
 
 async def test_change_role(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/users/u1/role", method="PATCH", status_code=200
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/users/u1/role", method="PATCH", status_code=200)
     await client.users.change_role("u1", "global:admin")
     req = httpx_mock.get_request()
     body = json.loads(req.content)

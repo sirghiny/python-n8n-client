@@ -58,9 +58,7 @@ class ProjectsResource(BaseResource):
         resp = await self._http.request("GET", f"/projects/{id}/users", params=params)
         return PaginatedList[ProjectMember].model_validate(resp.json())
 
-    async def add_users(
-        self, id: str, relations: builtins.list[ProjectUserRelation]
-    ) -> None:
+    async def add_users(self, id: str, relations: builtins.list[ProjectUserRelation]) -> None:
         """Add users to a project. Returns None (201 no body)."""
         body = [r.model_dump(by_alias=True, exclude_unset=True) for r in relations]
         await self._http.request("POST", f"/projects/{id}/users", json=body)
@@ -81,14 +79,10 @@ class ProjectsResource(BaseResource):
         """Auto-paginating iterator over all projects."""
         return self._list_all(self.list, **params)
 
-    def list_users_all(
-        self, id: str, **params: object
-    ) -> AsyncPaginator[ProjectMember]:
+    def list_users_all(self, id: str, **params: object) -> AsyncPaginator[ProjectMember]:
         """Auto-paginating iterator over all users in a project."""
 
-        async def _fetch(
-            cursor: str | None = None, **kw: object
-        ) -> PaginatedList[ProjectMember]:
+        async def _fetch(cursor: str | None = None, **kw: object) -> PaginatedList[ProjectMember]:
             return await self.list_users(
                 id,
                 cursor=cursor,

@@ -9,10 +9,32 @@ description = "Lightweight Python SDK for the n8n API"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+authors = [
+    { name = "Sagini Abenga" },
+]
+keywords = ["n8n", "api", "sdk", "workflow", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Framework :: Pydantic :: 2",
+]
 dependencies = [
     "httpx>=0.27,<1",
     "pydantic>=2.0,<3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sirghiny/python-n8n"
+Repository = "https://github.com/sirghiny/python-n8n"
+Issues = "https://github.com/sirghiny/python-n8n/issues"
+Changelog = "https://github.com/sirghiny/python-n8n/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
@@ -21,6 +43,7 @@ dev = [
     "pytest-httpx>=0.30",
     "ruff>=0.4",
     "mypy>=1.10",
+    "types-PyYAML>=6",
     "pyyaml>=6",
     "build>=1.0",
     "bump-my-version>=0.28",
@@ -47,7 +70,7 @@ current_version = "0.1.0"
 commit = true
 tag = true
 tag_name = "v{new_version}"
-commit_args = "--no-verify"
+commit_args = ""
 
 [[tool.bumpversion.files]]
 filename = "src/n8n/_version.py"

@@ -26,9 +26,7 @@ class AsyncPaginator(Generic[T]):
     async def _iterate(self) -> AsyncIterator[T]:
         cursor: str | None = None
         while True:
-            page: PaginatedList[T] = await self._fetch_page(
-                cursor=cursor, **self._params
-            )
+            page: PaginatedList[T] = await self._fetch_page(cursor=cursor, **self._params)
             for item in page.data:
                 yield item
             cursor = page.next_cursor

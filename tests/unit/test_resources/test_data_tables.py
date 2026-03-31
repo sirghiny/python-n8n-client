@@ -71,16 +71,12 @@ async def test_update(client, httpx_mock: HTTPXMock):
         method="PATCH",
         json={**TABLE_DATA, "name": "customers"},
     )
-    table = await client.data_tables.update(
-        "dt1", UpdateDataTableRequest(name="customers")
-    )
+    table = await client.data_tables.update("dt1", UpdateDataTableRequest(name="customers"))
     assert table.name == "customers"
 
 
 async def test_delete(client, httpx_mock: HTTPXMock):
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/data-tables/dt1", method="DELETE", status_code=204
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/data-tables/dt1", method="DELETE", status_code=204)
     await client.data_tables.delete("dt1")
 
 
@@ -96,9 +92,7 @@ async def test_insert_rows(client, httpx_mock: HTTPXMock):
     )
     result = await client.data_tables.insert_rows(
         "dt1",
-        InsertRowsRequest(
-            data=[{"email": "alice@example.com"}, {"email": "bob@example.com"}]
-        ),
+        InsertRowsRequest(data=[{"email": "alice@example.com"}, {"email": "bob@example.com"}]),
     )
     assert result["count"] == 2
 
@@ -169,9 +163,7 @@ async def test_delete_rows_with_params(client, httpx_mock: HTTPXMock):
         method="DELETE",
         json={"deleted": 0},
     )
-    result = await client.data_tables.delete_rows(
-        "dt1", return_data=True, dry_run=False
-    )
+    result = await client.data_tables.delete_rows("dt1", return_data=True, dry_run=False)
     assert result["deleted"] == 0
 
 
@@ -188,8 +180,6 @@ async def test_list_rows_all(client, httpx_mock: HTTPXMock):
     p1 = {"data": [ROW_DATA], "nextCursor": "p2"}
     p2 = {"data": [{**ROW_DATA, "id": 2}], "nextCursor": None}
     httpx_mock.add_response(url=f"{BASE}/api/v1/data-tables/dt1/rows", json=p1)
-    httpx_mock.add_response(
-        url=f"{BASE}/api/v1/data-tables/dt1/rows?cursor=p2", json=p2
-    )
+    httpx_mock.add_response(url=f"{BASE}/api/v1/data-tables/dt1/rows?cursor=p2", json=p2)
     results = await client.data_tables.list_rows_all("dt1").collect()
     assert len(results) == 2

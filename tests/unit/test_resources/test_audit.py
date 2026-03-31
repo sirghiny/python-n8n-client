@@ -21,9 +21,7 @@ async def test_generate_no_body(client, httpx_mock: HTTPXMock):
 
 async def test_generate_with_options(client, httpx_mock: HTTPXMock):
     httpx_mock.add_response(url=f"{BASE}/api/v1/audit", method="POST", json={})
-    await client.audit.generate(
-        AuditOptions(additional_options={"categories": ["credentials"]})
-    )
+    await client.audit.generate(AuditOptions(additional_options={"categories": ["credentials"]}))
     req = httpx_mock.get_request()
     body = json.loads(req.content)
     assert "additionalOptions" in body
