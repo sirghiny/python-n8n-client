@@ -10,6 +10,7 @@ from n8n._pagination import AsyncPaginator, Paginator
 from n8n.resources.audit import AuditResource
 from n8n.resources.credentials import CredentialsResource
 from n8n.resources.data_tables import DataTablesResource
+from n8n.resources.discover import DiscoverResource
 from n8n.resources.executions import ExecutionsResource
 from n8n.resources.projects import ProjectsResource
 from n8n.resources.source_control import SourceControlResource
@@ -51,6 +52,7 @@ class AsyncN8nClient:
         self.audit = AuditResource(self._http)
         self.credentials = CredentialsResource(self._http)
         self.data_tables = DataTablesResource(self._http)
+        self.discover = DiscoverResource(self._http)
         self.executions = ExecutionsResource(self._http)
         self.projects = ProjectsResource(self._http)
         self.source_control = SourceControlResource(self._http)
@@ -93,6 +95,7 @@ class N8nClient:
         self.audit = _SyncProxy(self._async_client.audit, self._loop)
         self.credentials = _SyncProxy(self._async_client.credentials, self._loop)
         self.data_tables = _SyncProxy(self._async_client.data_tables, self._loop)
+        self.discover = _SyncProxy(self._async_client.discover, self._loop)
         self.executions = _SyncProxy(self._async_client.executions, self._loop)
         self.projects = _SyncProxy(self._async_client.projects, self._loop)
         self.source_control = _SyncProxy(self._async_client.source_control, self._loop)

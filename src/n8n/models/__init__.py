@@ -24,6 +24,13 @@ from n8n.models.data_tables import (
     UpdateRowsRequest,
     UpsertRowRequest,
 )
+from n8n.models.discover import (
+    DiscoverData,
+    DiscoverEndpoint,
+    DiscoverFilter,
+    DiscoverResourceInfo,
+    DiscoverResponse,
+)
 from n8n.models.executions import (
     Execution,
     ExecutionMode,
@@ -43,6 +50,7 @@ from n8n.models.workflows import (
     SaveDataExecution,
     SharedWorkflow,
     Workflow,
+    WorkflowMeta,
     WorkflowSettings,
     WorkflowVersion,
 )
@@ -58,6 +66,11 @@ __all__ = [
     "CredentialResponse",
     "CredentialSharedItem",
     "CredentialUpdate",
+    "DiscoverData",
+    "DiscoverEndpoint",
+    "DiscoverFilter",
+    "DiscoverResourceInfo",
+    "DiscoverResponse",
     "ColumnType",
     "CreateDataTableRequest",
     "DataTable",
@@ -95,6 +108,7 @@ __all__ = [
     "SaveDataExecution",
     "SharedWorkflow",
     "Workflow",
+    "WorkflowMeta",
     "WorkflowSettings",
     "WorkflowVersion",
 ]

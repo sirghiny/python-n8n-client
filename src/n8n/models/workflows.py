@@ -82,16 +82,28 @@ class ActiveVersion(N8nModel):
     updated_at: str | None = None
 
 
+class WorkflowMeta(N8nModel):
+    onboarding_id: str | None = None
+    template_id: str | None = None
+    instance_id: str | None = None
+    template_creds_setup_completed: bool | None = None
+
+
 class Workflow(N8nModel):
     id: str | None = None
     name: str
     active: bool | None = None
     created_at: str | None = None
     updated_at: str | None = None
+    is_archived: bool | None = None
+    version_id: str | None = None
+    trigger_count: int | None = None
     nodes: list[Node] = []
     connections: dict[str, Any] = {}
     settings: WorkflowSettings = WorkflowSettings()
     static_data: Any | None = None
+    pin_data: dict[str, Any] | None = None
+    meta: WorkflowMeta | None = None
     tags: list[Tag] | None = None
     shared: list[SharedWorkflow] | None = None
     active_version: ActiveVersion | None = None
