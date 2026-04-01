@@ -7,7 +7,7 @@
 
 A lightweight, fully-typed Python SDK for the [n8n REST API](https://docs.n8n.io/api/) (v1.1.1).
 
-- **Two runtime dependencies** — `httpx` + `pydantic`, nothing else.
+- **Three runtime dependencies** — `httpx` + `pydantic` + `pyyaml`, nothing else.
 - **Async-first, sync-friendly** — `AsyncN8nClient` for async code, `N8nClient` for sync.
 - **Complete coverage** — all 59 endpoints across 10 resource groups.
 - **Type-safe** — every parameter, request body, and response is a Pydantic v2 model.
