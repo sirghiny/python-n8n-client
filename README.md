@@ -1,8 +1,7 @@
 # python-n8n
 
 [![CI](https://github.com/sirghiny/n8n-python-client/actions/workflows/ci.yml/badge.svg)](https://github.com/sirghiny/n8n-python-client/actions/workflows/ci.yml)
-[![PyPI version](https://img.shields.io/pypi/v/python-n8n)](https://pypi.org/project/python-n8n/)
-[![Python versions](https://img.shields.io/pypi/pyversions/python-n8n)](https://pypi.org/project/python-n8n/)
+[![Python versions](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/sirghiny/n8n-python-client)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 A lightweight, fully-typed Python SDK for the [n8n REST API](https://docs.n8n.io/api/) (v1.1.1).
@@ -18,16 +17,18 @@ Requires Python 3.10+.
 
 ## Installation
 
-```bash
-pip install python-n8n
-```
-
-Or install from source:
+From source:
 
 ```bash
 git clone https://github.com/sirghiny/n8n-python-client.git
 cd n8n-client
 pip install -e ".[dev]"
+```
+
+From a `.whl` file:
+
+```bash
+pip install python_n8n-<version>-py3-none-any.whl
 ```
 
 ## Quick Start
